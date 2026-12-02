@@ -698,7 +698,7 @@ uint32 sub_80046A58(uint32 a1);
 uint32 sub_80066D7C(uint32 a1);
 uint32 sub_80024820(uint32 a1, uint32 a2);
 uint32 sub_80042598(void);
-uint32 sub_800245AC(uint32 a1, uint32 a2, uint32 a3, uint32 a4);
+uint32 sub_800245AC(uint32 a1, uint32 a2, uint32 unused0, uint32 unused1, uint32 force_x, uint32 force_z);
 uint32 sub_800334D4(uint32 a1, uint32 a2, uint32 a3);
 uint32 sub_8005FA24(uint32 a1);
 uint32 sub_80043DF4(uint32 a1);

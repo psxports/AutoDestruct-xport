@@ -89,7 +89,7 @@ uint32 sub_8001F008(uint32 a1, uint32 a2, uint32 a3, uint32 a4, uint32 a5, uint3
             }
             else if (i == 2u)
             {
-                inner[0] = 11u;
+                inner[0] = 9u;
                 inner[1] = indices[1];
                 inner[2] = 10u;
             }

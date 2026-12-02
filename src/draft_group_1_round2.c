@@ -436,7 +436,7 @@ uint32 sub_8002BC6C(uint32 object, uint32 target, uint32 output)
     uint32 scratch = draft_scratch_adapter(20u), vector = scratch + 8u, i, angle, result;
     sint32 velocity, magnitude;
     w_u32(scratch, r_u32(0x800A5794u));
-    w_u16(scratch + 6u, r_u16(0x800A579Au));
+    w_u32(scratch + 4u, r_u32(0x800A5798u));
     for (i = 0; i < 12; i += 4)
         w_u32(vector + i, r_u32(0x800A579Cu + i));
     // TODO Bind original indirect orientation and speed callbacks
@@ -447,6 +447,9 @@ uint32 sub_8002BC6C(uint32 object, uint32 target, uint32 output)
     if ((sint16)r_u16(object + 44u) < 0)
         velocity = -(sint16)velocity;
     velocity = (sint16)velocity;
+    // reuse the orientation buffer as a vector with only its x component
+    w_u16(scratch + 2u, 0u);
+    w_u16(scratch + 4u, 0u);
     magnitude = draft12_abs(velocity);
     result = magnitude < 3;
     if (magnitude >= 3)

@@ -1199,7 +1199,7 @@ uint32 sub_80025924(uint32 object)
             sub_80023C20(object, 0x800A6BA4u, (uint32)old_x, (uint32)old_z, 0x4000u, 4096u);
         }
         if (r_u16(0x800A8704u))
-            sub_800245AC(object, 0x800A86A4u, (uint32)old_x, (uint32)old_z);
+            sub_800245AC(object, 0x800A86A4u, (uint32)old_x, (uint32)old_z, 0x4000u, 0x1000u);
         if (r_u16(0x800A6C04u) || r_u16(0x800A8704u))
         {
             value = d03_mul((int32)(0x10000u - r_u32(0x800A56A8u)) >> 8, (int32)r_u32(object + 472u) >> 8);

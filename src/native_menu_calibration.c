@@ -256,6 +256,11 @@ sint32 ad_restore_loaded_game(void)
     return 1;
 }
 
+static uint32 ad_load_le32(const uint8 *data)
+{
+    return (uint32)data[0] | ((uint32)data[1] << 8) | ((uint32)data[2] << 16) | ((uint32)data[3] << 24);
+}
+
 sint32 ad_load_game(void)
 {
     uint8 data[404];
@@ -266,8 +271,8 @@ sint32 ad_load_game(void)
     if (size != sizeof(data))
         return ad_save_notify(-1, "LOAD FAILED");
     for (uint32 offset = 4u; offset < sizeof(data); offset += 4u)
-        sum += xport_load_le32(data + offset);
-    if (sum != xport_load_le32(data))
+        sum += ad_load_le32(data + offset);
+    if (sum != ad_load_le32(data))
         return ad_save_notify(-1, "LOAD FAILED");
     memcpy(ad_pending_save, data, sizeof(data));
     ad_apply_saved_game();

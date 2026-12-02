@@ -196,14 +196,15 @@ uint32 sub_8005C8E4(uint32 a0)
     {
         w_u8(a0 + 44, r_u8(a0 + 47));
         w_u8(a0 + 45, r_u8(a0 + 47));
-        if (r_u8(a0 + 47))
-            draft_call_adapter(0x8005BA64u, a0);
-        else
-        {
-            w_u16(0x800A8564u, 0 - r_u16(scratch + 4));
-            draft_call_adapter(0x8005B76Cu, a0);
-            w_u16(a0 + 40, r_u16(scratch + 2));
-        }
+    }
+    // update follow position even while collision offsets are still interpolating
+    if (r_u8(a0 + 47))
+        draft_call_adapter(0x8005BA64u, a0);
+    else
+    {
+        w_u16(0x800A8564u, 0 - r_u16(scratch + 4));
+        draft_call_adapter(0x8005B76Cu, a0);
+        w_u16(a0 + 40, r_u16(scratch + 2));
     }
     return draft_scratch_result(native_stack_mark, (uint64)(sub_8005BEEC(a0)));
 

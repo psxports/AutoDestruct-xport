@@ -12,7 +12,7 @@ static uint32 draft_round3_roll_scale(uint32 object)
 }
 
 /* FUNCTION_MARKER: sub_800245AC */
-uint32 sub_800245AC(uint32 a1, uint32 a2, uint32 a3, uint32 a4)
+uint32 sub_800245AC(uint32 a1, uint32 a2, uint32 unused0, uint32 unused1, uint32 force_x, uint32 force_z)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
@@ -41,13 +41,13 @@ uint32 sub_800245AC(uint32 a1, uint32 a2, uint32 a3, uint32 a4)
         scale = draft_round3_roll_scale(a1);
         flags = r_u16(0x800A8704u);
         if (flags & 1u)
-            w_u32(a1 + 516u, r_u32(a1 + 516u) + (uint32)((int32)a4 >> 9) * scale);
+            w_u32(a1 + 516u, r_u32(a1 + 516u) + (uint32)((int32)force_z >> 9) * scale);
         scale = draft_round3_roll_scale(a1);
         flags = r_u16(0x800A8704u);
         result = flags & 2u;
         if (result)
         {
-            result = r_u32(a1 + 516u) + (uint32)((int32)(0u - a4) >> 9) * scale;
+            result = r_u32(a1 + 516u) + (uint32)((int32)(0u - force_z) >> 9) * scale;
             w_u32(a1 + 516u, result);
         }
         if (contact & 16u)
@@ -56,12 +56,12 @@ uint32 sub_800245AC(uint32 a1, uint32 a2, uint32 a3, uint32 a4)
     scale = draft_round3_roll_scale(a1);
     flags = r_u16(0x800A8704u);
     if (flags & 4u)
-        w_u32(a1 + 516u, r_u32(a1 + 516u) + (uint32)((int32)a3 >> 9) * scale);
+        w_u32(a1 + 516u, r_u32(a1 + 516u) + (uint32)((int32)force_x >> 9) * scale);
     scale = draft_round3_roll_scale(a1);
     result = r_u16(0x800A8704u) & 8u;
     if (result)
     {
-        result = r_u32(a1 + 516u) + (uint32)((int32)(0u - a3) >> 9) * scale;
+        result = r_u32(a1 + 516u) + (uint32)((int32)(0u - force_x) >> 9) * scale;
         w_u32(a1 + 516u, result);
     }
     return draft_scratch_result(native_stack_mark, (uint64)(result));

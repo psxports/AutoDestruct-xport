@@ -126,11 +126,11 @@ APP_SOURCES := \
 APP_SOURCES += ../../../src/native_data_cd.c
 APP_DEFINES := -DFIELD_RATE=50 -DWND_TITLE=\"AD\" -DWND_WIDTH=960 -DWND_HEIGHT=720
 ifneq ($(CONFIG),Debug)
-# Return-address diagnostics build a JavaScript stack for every marker
+# omit diagnostic call markers and compiler debug information from release
 APP_DEFINES += -DXPORT_DISABLE_FUNCTION_MARKERS
+APP_COMPILE_FLAGS += -g0
+APP_LINK_FLAGS += -g0 -sASSERTIONS=0 -sEMIT_PRODUCERS_SECTION=0
 endif
-WEB_PACKAGER_FLAGS := --extra-file ../../../orig/1.EXE BOOT/1.EXE --include-str DATA/LANGUAGE/00.STR
+WEB_PACKAGER_FLAGS := --extra-file ../../../orig/1.EXE DATA/BOOT/1.EXE --include-str DATA/LANGUAGE/00.STR
+WEB_EXCLUDE_FILES := DATA/XA/*.XA DATA/XA/ATUL3.WAV
 include ../../../../xport/src/platform/web/Makefile
-
-# File loads unwind the original nested game call chain
-LINK_FLAGS += -sASYNCIFY_STACK_SIZE=65536

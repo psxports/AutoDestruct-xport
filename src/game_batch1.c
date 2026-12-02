@@ -280,12 +280,28 @@ uint32 sub_8003C87C(GameGeometryCallContext *context)
     search.caller_s0 = frame + 0x10u;
     // The shared player resolves registered Web movies without opening a STR payload
     {
+#ifdef AP_WEB
+#if 0
+        xport_fmv_play("DATA/STREAM/S0/WEB_EA.STR");
+        xport_fmv_play("DATA/STREAM/S0/WEB_NEURO.STR");
+#endif
+        // the shared player owns presentation, Cross/Start skipping and debounce
+        sint32 played = xport_fmv_play("DATA/STREAM/S0/WEB_STORY.STR");
+        if (!ad_data_cd_mount() || played < 0)
+        {
+            xport_message_error("Auto Destruct", "Cannot play story introduction");
+            result = 0xFFFFFFFFu;
+        }
+        else
+            result = played == 2 ? 1u : 0u;
+#else
         playback.stack_pointer = frame;
         playback.return_address = 0x8003C92Cu;
         playback.caller_s0 = search.caller_s0;
         playback.caller_s1 = 0u;
         result = sub_80041E24(frame + 0x10u, 1005u, &playback);
         context->caller_s2 = playback.caller_s2;
+#endif
     }
     w_u32(0x800A6E18u, 8u);
     w_u32(0x800A6E44u, 8u);

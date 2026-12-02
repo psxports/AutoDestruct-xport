@@ -222,6 +222,9 @@ uint32 sub_8007D3F0(uint32 destination, uint32 filename)
 
 uint32 sub_8007B368(uint32 command, uint32 argument, uint32 result)
 {
+    sint32 streamed = ad_data_cd_stream_command(command, argument, result);
+    if (streamed >= 0)
+        return (uint32)streamed;
     if (!ad_data_cd_prepare(command, argument))
         return 0;
     return (uint32)CdControl((uint8)command, native_guest_pointer(argument, 8u), native_guest_pointer(result, 8u));
@@ -229,6 +232,9 @@ uint32 sub_8007B368(uint32 command, uint32 argument, uint32 result)
 
 uint32 sub_8007B4A0(uint32 command, uint32 argument)
 {
+    sint32 streamed = ad_data_cd_stream_command(command, argument, 0u);
+    if (streamed >= 0)
+        return (uint32)streamed;
     if (!ad_data_cd_prepare(command, argument))
         return 0;
     uint8 opcode = (uint8)command;
@@ -258,6 +264,9 @@ uint32 sub_8007B4A0(uint32 command, uint32 argument)
 
 uint32 sub_8007B5CC(uint32 command, uint32 argument, uint32 result)
 {
+    sint32 streamed = ad_data_cd_stream_command(command, argument, result);
+    if (streamed >= 0)
+        return (uint32)streamed;
     if (!ad_data_cd_prepare(command, argument))
         return 0;
     return (uint32)CdControlB((uint8)command, native_guest_pointer(argument, 8u), native_guest_pointer(result, 8u));

@@ -115,7 +115,7 @@ uint32 sub_800376D0(void)
     }
     if ((int32)r_u32(0x800A7FA8u) >= (int32)r_u32(0x800A7EE0u))
     {
-        draft_call_adapter(0x8003708Cu);
+        // pause the finished voice before the next state restores music
         w_u32(0x800A5C48u, r_u32(0x800A5C48u) + 1);
         v = (uint32)draft_call_adapter(0x8007B4A0u, 9u, 0u);
         w_u32(0x800A7BE0u, v);

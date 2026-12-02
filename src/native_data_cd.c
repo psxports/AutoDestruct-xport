@@ -16,6 +16,14 @@ typedef struct AdCdFile
 static FILE *ad_cd_files[sizeof(ad_cd_index) / sizeof(ad_cd_index[0])];
 static XportCleanup ad_cd_previous_cleanup;
 
+#ifdef AP_WEB
+static sint32 ad_cd_stream_sector;
+static uint8 ad_cd_stream_channel;
+static uint8 ad_cd_stream_file = 1u;
+static uint8 ad_cd_stream_active;
+static uint8 ad_cd_stream_seek_pending;
+#endif
+
 static sint32 ad_cd_find_sector(uint32 sector)
 {
     for (uint32 i = 0u; i < sizeof(ad_cd_index) / sizeof(ad_cd_index[0]); ++i)
@@ -125,6 +133,10 @@ sint32 ad_data_cd_prepare(uint32 command, uint32 argument)
     index = sector < 0 ? -1 : ad_cd_find_sector((uint32)sector);
     if (index < 0)
         return 0;
+#ifdef AP_WEB
+    // streamed XA tracks are opened by the playback command
+    return 1;
+#endif
     if (ad_cd_files[index])
         return 1;
     // Prepare Web assets on the main thread before entering the CD owner's lock
@@ -135,4 +147,80 @@ sint32 ad_data_cd_prepare(uint32 command, uint32 argument)
     ad_cd_files[index] = file;
     xport_audio_unlock();
     return 1;
+}
+
+sint32 ad_data_cd_stream_command(uint32 command, uint32 argument, uint32 result)
+{
+#ifdef AP_WEB
+    CdlLOC position;
+    sint32 index;
+    char path[64];
+    if (command == 13u && argument)
+    {
+        if (ad_cd_stream_file != r_u8(argument) || ad_cd_stream_channel != r_u8(argument + 1u))
+            ad_cd_stream_seek_pending = 1u;
+        ad_cd_stream_file = r_u8(argument);
+        ad_cd_stream_channel = r_u8(argument + 1u);
+    }
+    if ((command == 2u || command == 6u || command == 27u) && argument)
+    {
+        memset(&position, 0, sizeof(position));
+        position.minute = r_u8(argument);
+        position.second = r_u8(argument + 1u);
+        position.sector = r_u8(argument + 2u);
+        ad_cd_stream_sector = CdPosToInt(&position);
+        ad_cd_stream_seek_pending = 1u;
+    }
+    if (command == 6u || command == 27u)
+    {
+        // repeated reads without a new seek continue the existing stream
+        if (ad_cd_stream_active && !ad_cd_stream_seek_pending && !argument)
+            return CdControl(3u, NULL, result ? psx_addr(result, 8u) : NULL);
+        index = ad_cd_stream_sector < 0 ? -1 : ad_cd_find_sector((uint32)ad_cd_stream_sector);
+        if (index < 0 || ad_cd_stream_file != 1u)
+            return 0;
+        if (index == 0)
+        {
+            if (ad_cd_stream_channel >= 4u)
+                return 0;
+            snprintf(path, sizeof(path), "MUSIC/XA_%03u.XA", (unsigned int)ad_cd_stream_channel);
+        }
+        else
+        {
+            if (ad_cd_stream_channel >= 8u)
+                return 0;
+            snprintf(path, sizeof(path), "VOICE/VOICE_%03u.XA", (unsigned int)((index - 1) * 8 + ad_cd_stream_channel));
+        }
+        ad_cd_stream_active = (uint8)xport_xa_play_file_at(path, 0, ad_cd_stream_sector);
+        if (ad_cd_stream_active)
+            ad_cd_stream_seek_pending = 0u;
+        if (result)
+            w_u8(result, ad_cd_stream_active ? 2u : 1u);
+        return ad_cd_stream_active;
+    }
+    if (command == 16u && ad_cd_stream_active)
+    {
+        if (!xport_xa_file_position(&position, NULL))
+            return 0;
+        if (result)
+        {
+            w_u8(result, position.minute);
+            w_u8(result + 1u, position.second);
+            w_u8(result + 2u, position.sector);
+            w_u8(result + 3u, 2u);
+            w_u8(result + 4u, ad_cd_stream_file);
+            w_u8(result + 5u, ad_cd_stream_channel);
+            w_u8(result + 6u, 0u);
+            w_u8(result + 7u, 0u);
+        }
+        return 1;
+    }
+    if (command == 8u || command == 10u)
+        ad_cd_stream_active = 0u;
+#else
+    (void)command;
+    (void)argument;
+    (void)result;
+#endif
+    return -1;
 }

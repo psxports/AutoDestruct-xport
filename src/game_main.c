@@ -480,7 +480,7 @@ void sub_800394B8(GameMainCallContext *context);
 void xport_main(void)
 {
 #ifdef AP_WEB
-    const char *image_path = "BOOT/1.EXE";
+    const char *image_path = "DATA/BOOT/1.EXE";
 #else
     const char *image_path = "../orig/1.EXE";
 #endif
