@@ -1,3 +1,13 @@
+#include "mission.h"
+#include "ground_effects.h"
+#include "actor_contacts.h"
+#include "actor_animation.h"
+#include "sound_voices.h"
+#include "map_objects.h"
+#include "segment_collision.h"
+#include "game_random.h"
+#include "game_time.h"
+#include "game_trig.h"
 #include "native_call_dispatch.h"
 
 uint32 sub_8004DBD4(uint32 object)
@@ -17,79 +27,75 @@ uint32 sub_8004DC00(uint32 object)
     FUNCTION_MARKER(0x8004DC00, "1.EXE");
     w_u8(object + 14, r_u8(object + 14) & 0xF7);
     sub_8004D8B4(object);
-    sub_80030F08((uint32)r_s16(object + 74), (uint32)r_s16(object + 68), 1);
-    sub_80063418(object);
+    queue_message((uint32)r_s16(object + 74), (uint32)r_s16(object + 68), 1);
+    place_pedestrian_mark(object);
     w_u32(object, 0x8004DBD4);
     return 0x8004DBD4;
 }
 
 static uint32 actor_animation_step(void)
 {
-    return 4 * (uint32)(r_s32(0x800A63D8) / 5);
-}
-
-static uint32 actor_animation_length(uint32 object)
-{
-    return (uint32)r_s16(0x8008FD1C + 2 * (uint32)r_s16(object + 564));
+    return 4 * (uint32)((sint32)(frame_ticks << 16) / 5);
 }
 
 static void actor_animation_sound(uint32 object)
 {
-    uint32 pitch = (sub_80069A50() & 0x3FF) + 1536;
-    draft_call_adapter(0x80035A08, 45, pitch, 0, object + 20, 0);
+    uint32 pitch = (game_random() & 0x3FF) + 1536;
+    sound_play(45, pitch, 0, object + 20);
 }
 
 uint32 sub_8004DC5C(uint32 object)
 {
-    uint32 mark, scratch, clock, limit, value, surface, frame;
+    uint32 clock, limit, value, surface;
+    uint16 tag = 0;
     sint32 animation, speed;
     FUNCTION_MARKER(0x8004DC5C, "1.EXE");
     if (r_u8(object + 12) < 4)
         return 1;
-    speed = (sint32)sub_80069BE0(r_u32(object + 100), r_u32(object + 104));
-    if (r_u16(object + 56) || r_s16(object + 566))
+    speed = (sint32)vector_length(r_u32(object + 100), r_u32(object + 104));
+    if (r_u16(object + 56) || object->animation.reaction)
     {
-        if (!r_s16(object + 566))
+        if (!object->animation.reaction)
         {
-            if (r_s16(object + 564) != 3)
+            if (object->animation.state != 3)
             {
                 actor_animation_sound(object);
-                w_u32(object + 568, 0);
+                object->animation.time = 0;
             }
-            w_u16(object + 564, 3);
-            w_u16(object + 566, 1);
+            object->animation.state = 3;
+            object->animation.reaction = 1;
         }
     }
     else if (speed)
-        w_u16(object + 564, speed >= 1024);
+        object->animation.state = speed >= 1024;
     else
     {
         if (r_s16(object + 70) || r_s16(object + 164))
-            w_u32(object + 568, 0);
-        animation = r_s16(object + 564);
+            object->animation.time = 0;
+        animation = object->animation.state;
         if (animation != 2 && animation != 6)
-            w_u16(object + 564, 2);
+            object->animation.state = 2;
     }
-    animation = r_s16(object + 564);
+    animation = object->animation.state;
     switch (animation)
     {
         case 3:
-            clock = r_u32(object + 568) + actor_animation_step();
-            w_u32(object + 568, clock);
-            value = (uint32)r_u16(0x8008FD1C + 2 * (uint32)r_s16(object + 564)) << 16;
+            clock = object->animation.time + actor_animation_step();
+            object->animation.time = clock;
+            value = (uint32)animation_duration(object->animation.state) << 16;
             value = (uint32)((sint32)value >> 17) << 16;
             if ((sint32)clock >= (sint32)value)
-                w_u16(object + 566, 2);
-            limit = (actor_animation_length(object) - 1) << 16;
-            if (r_s32(object + 568) >= (sint32)limit)
+                object->animation.reaction = 2;
+            limit = (animation_duration(object->animation.state) - 1) << 16;
+            if ((sint32)object->animation.time >= (sint32)limit)
             {
                 value = r_u16(object + 56);
-                w_u32(object + 568, limit);
+                object->animation.time = limit;
                 if (!value)
                 {
-                    w_u16(object + 566, 1);
-                    w_u32(object + 568, 0);
-                    w_u16(object + 564, 4);
+                    object->animation.reaction = 1;
+                    object->animation.time = 0;
+                    object->animation.state = 4;
                 }
                 if (r_s16(object + 58) <= 0)
                     return sub_8004DC00(object);
@@ -99,75 +105,69 @@ uint32 sub_8004DC5C(uint32 object)
             value = r_u16(object + 56);
             w_u32(object + 100, 0);
             w_u32(object + 104, 0);
-            if (!value && r_s16(object + 566) != 2)
+            if (!value && object->animation.reaction != 2)
             {
-                clock = r_u32(object + 568) + actor_animation_step();
-                w_u32(object + 568, clock);
-                limit = (actor_animation_length(object) - 1) << 16;
+                clock = object->animation.time + actor_animation_step();
+                object->animation.time = clock;
+                limit = (animation_duration(object->animation.state) - 1) << 16;
                 if ((sint32)clock >= (sint32)limit)
                 {
-                    w_u32(object + 568, limit);
-                    w_u16(object + 566, 0);
+                    object->animation.time = limit;
+                    object->animation.reaction = 0;
                 }
             }
             else
             {
-                if (!r_s16(object + 566))
+                if (!object->animation.reaction)
                     actor_animation_sound(object);
                 value = actor_animation_step();
-                w_u16(object + 566, 2);
-                clock = r_u32(object + 568) - value;
-                w_u32(object + 568, clock);
+                object->animation.reaction = 2;
+                clock = object->animation.time - value;
+                object->animation.time = clock;
                 if ((sint32)clock <= 0)
                 {
                     value = r_u16(object + 56);
-                    w_u32(object + 568, 0);
+                    object->animation.time = 0;
                     if (!value)
-                        w_u16(object + 566, 1);
+                        object->animation.reaction = 1;
                     if (r_s16(object + 58) <= 0)
                         return sub_8004DC00(object);
                 }
             }
             break;
         case 2:
-            clock = r_u32(object + 568) + actor_animation_step();
-            w_u32(object + 568, clock);
-            limit = actor_animation_length(object) << 16;
+            clock = object->animation.time + actor_animation_step();
+            object->animation.time = clock;
+            limit = animation_duration(object->animation.state) << 16;
             if ((sint32)clock >= (sint32)limit)
             {
-                w_u16(object + 564, 6);
-                w_u32(object + 568, 0);
+                object->animation.state = 6;
+                object->animation.time = 0;
             }
             break;
         case 6:
-            w_u32(object + 568, 0);
-            if ((sub_80069A50() & 0xFF) < 5)
-                w_u16(object + 564, 2);
+            object->animation.time = 0;
+            if ((game_random() & 0xFF) < 5)
+                object->animation.state = 2;
             break;
         default:
-            clock = r_u32(object + 568) + actor_animation_step();
-            w_u32(object + 568, clock);
-            limit = actor_animation_length(object) << 16;
+            clock = object->animation.time + actor_animation_step();
+            object->animation.time = clock;
+            limit = animation_duration(object->animation.state) << 16;
             if ((sint32)clock >= (sint32)limit)
-                w_u32(object + 568, clock - limit);
+                object->animation.time = clock - limit;
             else if ((sint32)clock < 0)
-                w_u32(object + 568, limit + clock);
+                object->animation.time = limit + clock;
             break;
     }
-    mark = draft_scratch_mark();
-    scratch = draft_scratch_adapter(24);
-    w_u16(scratch, 0);
-    surface = (uint32)draft_call_adapter(0x8002E310, object + 20, scratch + 8, scratch);
-    animation = r_s16(object + 564);
-    frame = r_u32(0x8008FCFC + 4 * (uint32)animation) + 64 * (uint32)r_s16(object + 570);
-    surface = 0u - surface - (uint32)r_s16(frame);
-    value = r_u32(object + 24) - surface;
+    surface = terrain_height(object->draw.position, NULL, &tag, NULL);
+    surface = 0u - surface - animation_height(object->animation.state, object->animation.time);
+    value = object->draw.position[1] - surface;
     if ((sint32)value < 0)
-        value = surface - r_u32(object + 24);
+        value = surface - object->draw.position[1];
     if ((sint32)value < 400)
-        w_u32(object + 24, surface);
-    value = r_s16(scratch) == 6;
-    draft_scratch_release(mark);
+        object->draw.position[1] = surface;
+    value = tag == 6;
     if (value)
         return sub_8004BBBC(object, 1);
     return 6;
@@ -185,7 +185,7 @@ uint32 sub_8004E130(uint32 object, uint32 velocity)
     w_u32(previous, x);
     w_u32(previous + 4, y);
     w_u32(previous + 8, z);
-    if ((uint16)sub_8002F3FC(previous, object + 20))
+    if ((uint16)clip_segment_to_map(previous, object + 20))
     {
         if (!r_u8(object + 88))
         {
@@ -201,7 +201,7 @@ uint32 sub_8004E130(uint32 object, uint32 velocity)
         z = r_u32(velocity + 8) << 8;
         w_u32(velocity, x);
         w_u32(velocity + 8, z);
-        sub_80023918(r_u32(previous), r_u32(previous + 8), velocity, velocity + 8);
+        reflect_motion(r_u32(previous), r_u32(previous + 8), velocity, velocity + 8);
         x = (uint32)(r_s32(velocity) >> 8);
         z = (uint32)(r_s32(velocity + 8) >> 8);
         w_u32(velocity, x);
@@ -209,9 +209,9 @@ uint32 sub_8004E130(uint32 object, uint32 velocity)
     }
     else
         w_u8(object + 88, 0);
-    if (r_s16(object + 566) != 2)
-        sub_80029970(object, 250, 3, 1, object + 20);
-    result = sub_80055D54(object, object + 200, (uint32)r_s16(object + 182));
+    if (object->animation.reaction != 2)
+        queue_actor_contact(object, 250, 3, 1, object->draw.position);
+    result = animation_pose(object, (uint32)r_s16(object + 182));
     draft_scratch_release(mark);
     return result;
 }
@@ -241,7 +241,7 @@ uint32 sub_8004E244(uint32 object)
     target = draft_scratch_adapter(12);
     w_u32(velocity, r_u32(object + 100));
     w_u32(velocity + 8, r_u32(object + 104));
-    if (r_s16(object + 566) == 1 || r_u8(object + 198) == 12)
+    if (object->animation.reaction == 1 || r_u8(object + 198) == 12)
         sub_80048F9C(object + 20, velocity, object + 182, r_u8(object + 198));
     else
     {
@@ -254,7 +254,7 @@ uint32 sub_8004E244(uint32 object)
         y = r_u32(object + 96);
         w_u32(0x800A6FBC, target);
         w_u32(target + 8, y);
-        if (r_s16(object + 566) != 2 && r_u8(object + 198) != 12)
+        if (object->animation.reaction != 2 && r_u8(object + 198) != 12)
             sub_800487C0(0x800A6FB8);
     }
     if (r_u8(object + 12) < 4)

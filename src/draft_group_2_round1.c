@@ -1,16 +1,22 @@
+#include "mission.h"
+#include "actor_contacts.h"
+#include "sound_voices.h"
+#include "segment_collision.h"
+#include "sprite_effects.h"
+#include "collision_shapes.h"
+#include "camera_view.h"
+#include "scene_models.h"
+#include "scene_actors.h"
+#include "road_network.h"
+#include "object_heap.h"
+#include "map_window.h"
+#include "map_objects.h"
+#include "ambient_spawn.h"
+#include "game_random.h"
+#include "game_display.h"
+#include "game_time.h"
+#include "game_trig.h"
 #include "draft_signatures.h"
-
-/* FUNCTION_MARKER: sub_80061938 */
-uint32 sub_80061938(uint32 a1, uint32 a2, uint32 a3)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 previous = r_u8(a2), result = sub_800618D4(a1, a3) | (previous & 1u);
-    w_u8(a2, (uint8)result);
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
 
 /* FUNCTION_MARKER: sub_80056364 */
 uint32 sub_80056364(uint32 a1)
@@ -24,86 +30,6 @@ uint32 sub_80056364(uint32 a1)
     w_u32(a1, 0x80056288u);
     w_u8(a1 + 14u, (uint8)result);
     return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-/* FUNCTION_MARKER: sub_80065EF8 */
-uint32 sub_80065EF8(uint32 a1)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 result;
-    sub_80065EB0(a1, r_u32(0x800A9010u));
-    result = (uint32)(int32)(int8)r_u8(a1 + 13u);
-    if ((int32)result < 0)
-    {
-        w_u16(a1 + 32u, r_u16(r_u32(0x800A62ECu) + 90u));
-        w_u8(a1 + 13u, (uint8)((sub_80069A50() & 31u) + 20u));
-        result = 0x80065F68u;
-        w_u32(a1, result);
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-/* FUNCTION_MARKER: sub_80036CFC */
-uint32 sub_80036CFC(uint32 a1)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 result = (uint32)(int32)(int8)r_u8(a1);
-    if ((int32)result >= 0)
-    {
-        SpuSetKey(0, 1u << (result & 31u));
-        draft_call_adapter(0x80035988u, (uint32)(int32)(int8)r_u8(a1));
-        w_u32(0x800A7C84u + 16u * (uint32)(int32)(int8)r_u8(a1), 0x800A7DFCu);
-        result = 0xFFFFFFFEu;
-        w_u8(a1, 0xFEu);
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-/* FUNCTION_MARKER: sub_80041604 */
-uint32 sub_80041604(uint32 a1)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 flags, temporary = draft_scratch_adapter(8u);
-    w_u16(temporary, 0u);
-    if (r_u8(a1 + 12u) < 5u)
-        flags = r_u8(a1 + 14u) & 0x7Du;
-    else
-    {
-        draft_call_adapter(0x800410E4u, a1, temporary);
-        flags = r_u8(a1 + 14u) | 0x82u;
-    }
-    w_u8(a1 + 14u, (uint8)flags);
-    if (r_u8(a1 + 12u) < 2u || r_s16(temporary) == 6)
-    {
-        w_u32(0x800A5F18u, r_u32(0x800A5F18u) - 1u);
-        return draft_scratch_result(native_stack_mark, (uint64)(sub_8002289C(a1)));
-    }
-    if ((int16)r_u16(a1 + 444u) < 201)
-        return draft_scratch_result(native_stack_mark, (uint64)(sub_80040F94(a1)));
-    return draft_scratch_result(native_stack_mark, (uint64)(0u));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-/* FUNCTION_MARKER: sub_800214C8 */
-uint32 sub_800214C8(uint32 a1, uint32 a2)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    w_u16(0x800A6722u, (uint16)(r_u16(0x800A6722u) ^ 0x100u));
-    draft_call_adapter(0x80080D84u, a2, 0x800A6720u);
-    w_u32(a2, (r_u32(a2) & 0xFF000000u) | (r_u32(a1 + 800u) & 0xFFFFFFu));
-    w_u32(a1 + 800u, (r_u32(a1 + 800u) & 0xFF000000u) | (a2 & 0xFFFFFFu));
-    return draft_scratch_result(native_stack_mark, (uint64)(a2 + 12u));
 
     draft_scratch_release(native_stack_mark);
 }
@@ -143,9 +69,9 @@ uint32 sub_80070A0C(uint32 a1)
     if (a1 == 259)
         return draft_scratch_result(native_stack_mark, 1);
     if (a1 == 256u)
-        return draft_scratch_result(native_stack_mark, (uint64)((int16)(uint32)draft_call_adapter(0x80037BB8u) == 2));
+        return draft_scratch_result(native_stack_mark, (uint64)((sint16)controller_kind() == 2));
     if (a1 == 261u)
-        return draft_scratch_result(native_stack_mark, (uint64)((int16)(uint32)draft_call_adapter(0x80037BB8u) != -1));
+        return draft_scratch_result(native_stack_mark, (uint64)((sint16)controller_kind() != -1));
     if (a1 == 257u)
         address = 0x800A905Cu;
     else if (a1 == 258u)
@@ -163,37 +89,6 @@ uint32 sub_80070A0C(uint32 a1)
     draft_scratch_release(native_stack_mark);
 }
 
-/* FUNCTION_MARKER: sub_800727B0 */
-uint32 sub_800727B0(void)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 mode = 0u, count = 7u, table, destination, cursor, result;
-    if ((int16)(uint32)draft_call_adapter(0x80037BB8u) == 2)
-    {
-        mode = 1u;
-        count = 6u;
-    }
-    if (mode)
-        table = r_u32(0x800921F8u + 4u * (uint32)(int32)(int16)r_u16(0x800A645Au));
-    else
-        table = r_u32(0x80092208u + 4u * (uint32)(int32)(int16)r_u16(0x800A6458u));
-    // MIPS loads the array address rather than its first two button masks
-    destination = 0x800A5C90 + 2 * count;
-    cursor = table + count;
-    do
-    {
-        --cursor;
-        destination -= 2u;
-        result = r_u16(0x8009219Cu + 2u * r_u8(cursor));
-        --count;
-        w_u16(destination, (uint16)result);
-    } while (count);
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
 /* FUNCTION_MARKER: sub_8005EB2C */
 uint32 sub_8005EB2C(void)
 {
@@ -206,7 +101,7 @@ uint32 sub_8005EB2C(void)
         w_u16(temporary + 4u, 4u);
         w_u16(temporary + 6u, 2u);
         w_u16(temporary, r_u16(0x800A9974u));
-        w_u16(temporary + 2u, (uint16)(r_u16(0x800A9976u) + ((r_u32(0x800A562Cu) != 0u) << 8)));
+        w_u16(temporary + 2u, (uint16)(r_u16(0x800A9976u) + ((game_display.active != 0u) << 8)));
         draft_call_adapter(0x80080294u, temporary, temporary + 8u);
         first = r_u16(temporary + 10u) & 0x7EFEu;
         third = r_u32(temporary + 16u) & 0x7EFEu;
@@ -260,57 +155,22 @@ uint32 sub_80029D44(uint32 a1)
     draft_scratch_release(native_stack_mark);
 }
 
-/* FUNCTION_MARKER: sub_80065DD0 */
-uint32 sub_80065DD0(uint32 a1)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 result = r_u8(a1 + 12u) < 4u, remaining, particle;
-    if (!result)
-    {
-        result = r_u32(0x800A9010u);
-        remaining = r_u32(a1 + 8u) - result;
-        if ((int32)remaining < 0)
-        {
-            particle = (uint32)draft_call_adapter(0x800227C4u, 40u);
-            w_u8(particle + 14u, (uint8)(r_u8(particle + 14u) | 2u));
-            w_u16(particle + 32u, r_u16(r_u32(0x800A62ECu) + 88u));
-            {
-                uint32 x = r_u32(a1 + 20u), y = r_u32(a1 + 24u), z = r_u32(a1 + 28u);
-                w_u32(particle + 20u, x);
-                w_u32(particle + 24u, y);
-                w_u32(particle + 28u, z);
-            }
-            w_u16(particle + 36u, 140u);
-            w_u32(particle, 0x80065EF8u);
-            w_u8(particle + 13u, (uint8)((sub_80069A50() & 31u) + 20u));
-            w_u32(particle + 16u, (sub_80069A50() & 127u) - 63u);
-            remaining = 15u;
-            result = 11u;
-            w_u8(particle + 34u, 11u);
-        }
-        w_u32(a1 + 8u, remaining);
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
 /* FUNCTION_MARKER: sub_800494F4 */
 uint32 sub_800494F4(uint32 a1, uint32 a2)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
-    uint32 displacement = r_u8(a1 + 197u) == 22u ? 0u : 160u * r_u32(0x800A6224u), record, angle, result, cosine, sine;
-    record = sub_800476D8((uint32)(int32)(int16)a2);
+    ROAD_NODE *record;
+    uint32 displacement = r_u8(a1 + 197u) == 22u ? 0u : 160u * (uint32)mission_data.lane_sign, angle, result, cosine, sine;
+    record = route_node((uint32)(int32)(int16)a2);
     angle = r_u16(a1 + 180u) & 0xFFFu;
-    cosine = (uint32)(int32)(int16)r_u16(0x80010AE0u + 2u * angle);
-    sine = (uint32)(int32)(int16)r_u16(0x800102E0u + 2u * angle);
-    w_u32(a1 + 92u, ((r_u32(record) & 0x3FFu) << 9) + (uint32)((int32)(displacement * cosine - 466u * sine) >> 12));
-    record = sub_800476D8((uint32)(int32)(int16)a2);
+    cosine = (uint32)game_cosine[angle];
+    sine = (uint32)game_sine[angle];
+    w_u32(a1 + 92u, ((record->position & 0x3FFu) << 9) + (uint32)((int32)(displacement * cosine - 466u * sine) >> 12));
+    record = route_node((uint32)(int32)(int16)a2);
     angle = r_u16(a1 + 180u) & 0xFFFu;
-    result = 466u * (uint32)(int32)(int16)r_u16(0x80010AE0u + 2u * angle);
-    w_u32(a1 + 96u, (((r_u32(record) >> 10) & 0x3FFu) << 9) + (uint32)((int32)((0u - displacement) * (uint32)(int32)(int16)r_u16(0x800102E0u + 2u * angle) - result) >> 12));
+    result = 466u * (uint32)game_cosine[angle];
+    w_u32(a1 + 96u, (((record->position >> 10) & 0x3FFu) << 9) + (uint32)((int32)((0u - displacement) * (uint32)game_sine[angle] - result) >> 12));
     return draft_scratch_result(native_stack_mark, (uint64)(result));
 
     draft_scratch_release(native_stack_mark);
@@ -321,100 +181,50 @@ uint32 sub_8004D04C(uint32 a1)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
-    if (sub_80045E18(a1, a1 + 72u))
+    if (send_result_message(a1))
         return draft_scratch_result(native_stack_mark, (uint64)(0xFFFFFFFFu));
-    if (sub_80045DD4(a1))
+    if (mission_actor_cancelled(a1))
     {
-        if (r_u8(a1 + 67u) && r_u32(r_u32(0x800A851Cu) + 4u * (uint32)(int32)(int16)r_u16(0x800A9730u)) == a1)
-            draft_call_adapter(0x8004525Cu);
-        w_u32(a1 + 140u, 0u);
+        if (r_u8(a1 + 67u) && mission_actor(mission_targets.primary) == a1)
+            reset_objectives();
+        a1->trail_emitter = NULL;
         return draft_scratch_result(native_stack_mark, (uint64)(1u));
     }
-    if ((int16)r_u16(r_u32(r_u32(0x800A851Cu) + 4u * (uint32)(int32)(int16)r_u16(a1 + 164u)) + 58u) <= 0 || r_u8(a1 + 198u) == 11u)
+    if ((sint16)mission_actor(r_s16(a1 + 164u))->health <= 0 || r_u8(a1 + 198u) == 11u)
     {
         w_u8(a1 + 198u, 8u);
         if (draft_call_adapter(0x80045EB0u, a1))
         {
-            w_u32(a1 + 140u, 0u);
+            a1->trail_emitter = NULL;
             return draft_scratch_result(native_stack_mark, (uint64)(1u));
         }
     }
     if (r_u8(a1 + 67u) && !r_u32(0x800A9760u))
     {
         if (r_u16(a1 + 70u) == 1u)
-            draft_call_adapter(0x800451B4u, a1 + 20u, (uint32)(int32)(int16)r_u16(a1 + 68u));
+            track_primary_objective(a1);
         else
-            sub_8004510C(a1 + 20u, (uint32)(int32)(int16)r_u16(a1 + 68u));
+            track_secondary_objective(a1);
     }
     return draft_scratch_result(native_stack_mark, (uint64)(0u));
 
     draft_scratch_release(native_stack_mark);
 }
 
-/* FUNCTION_MARKER: sub_80029DDC */
-uint32 sub_80029DDC(uint32 a1, uint32 a2, uint32 a3)
+void build_collision_outline(uint32 object, uint32 output, uint32 index)
 {
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 temporary = draft_scratch_adapter(12u), component;
-    draft_call_adapter(0x80029EECu, a1, r_u32(0x800A90ACu) + 40u * (uint32)(int32)(int16)a3, a2);
-    sub_80029D44(a2);
+    FUNCTION_MARKER(0x80029DDCu, "1.EXE");
+    uint32 component;
+    rotate_collision_corners(object, collision_shape((uint32)(sint32)(sint16)index), output);
+    sub_80029D44(output);
     for (component = 0u; component < 3u; ++component)
-        xport_gte_write_control(2u * component, (uint32)((int16)r_u16(a2 + 8u + 2u * component) - (int16)r_u16(a2 + 2u * component)));
-    xport_gte_write_data(11u, (uint32)((int16)r_u16(a2 + 20u) - (int16)r_u16(a2 + 4u)));
-    xport_gte_write_data(9u, (uint32)((int16)r_u16(a2 + 16u) - (int16)r_u16(a2)));
-    xport_gte_write_data(10u, (uint32)((int16)r_u16(a2 + 18u) - (int16)r_u16(a2 + 2u)));
-    draft_gte_command_adapter(0x170000Cu);
-    w_u32(temporary, xport_gte_read_data(25u));
-    w_u32(temporary + 4u, xport_gte_read_data(26u));
-    w_u32(temporary + 8u, xport_gte_read_data(27u));
-    /* TODO: Original return points to a temporary whose guest stack lifetime ends here */
-    return draft_scratch_result(native_stack_mark, (uint64)(temporary));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-/* FUNCTION_MARKER: sub_800576B0 */
-uint32 sub_800576B0(void)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 count = r_u32(0x800A7098u), cursor = r_u32(0x800A70A0u), total = r_u32(0x800A63E4u);
-    if (cursor < total)
     {
-        uint32 budget = 0u, output = 0x800A7018u + 2u * count, record = r_u32(0x800A84FCu) + 8u * cursor;
-        do
-        {
-            uint32 x = r_u32(record) & 0x3FFu, visibility;
-            if (x && !(r_u32(record + 4u) & 0x400u))
-            {
-                uint32 grid_x = (x >> 3) - r_u32(0x800A5640u), grid_z = ((((r_u32(record) >> 10) & 0x3FFu) << 9) >> 12) - r_u32(0x800A5644u);
-                visibility = grid_x >= 14u || grid_z >= 14u ? 0u : r_u8(0x8008B794u + 14u * grid_z + grid_x) + 1u;
-                if (visibility == 1u)
-                {
-                    w_u16(output, (uint16)cursor);
-                    ++count;
-                    output += 2u;
-                    if (count == 64u)
-                    {
-                        w_u32(0x800A70A0u, total);
-                        goto finish;
-                    }
-                }
-            }
-            if (budget == 16u)
-                break;
-            record += 8u;
-            ++cursor;
-            ++budget;
-        } while (cursor < total);
-        w_u32(0x800A70A0u, cursor);
+        xport_gte_write_control(2u * component, (uint32)((int16)r_u16(output + 8u + 2u * component) - (int16)r_u16(output + 2u * component)));
     }
-finish:
-    w_u32(0x800A7098u, count);
-    return draft_scratch_result(native_stack_mark, (uint64)(r_u32(0x800A70A0u) == r_u32(0x800A63E4u)));
-
-    draft_scratch_release(native_stack_mark);
+    xport_gte_write_data(11u, (uint32)((int16)r_u16(output + 20u) - (int16)r_u16(output + 4u)));
+    xport_gte_write_data(9u, (uint32)((int16)r_u16(output + 16u) - (int16)r_u16(output)));
+    xport_gte_write_data(10u, (uint32)((int16)r_u16(output + 18u) - (int16)r_u16(output + 2u)));
+    draft_gte_command_adapter(0x170000Cu);
 }
 
 /* FUNCTION_MARKER: sub_8006FB78 */
@@ -460,7 +270,7 @@ uint32 sub_8006F338(void)
     const uint32 masks[10] = {4096u, 0xFFFF8000u, 8192u, 16384u, 4u, 1u, 8u, 2u, 32u, 128u};
     uint32 bits = 0u, i;
     for (i = 0u; i < 10u; ++i)
-        bits |= (uint32)(int32)(int16)sub_80038970(masks[i]);
+        bits |= (uint32)(int32)(int16)controller_pressed(masks[i]);
     for (i = 0u; i < 20u; ++i)
     {
         uint32 progress = 0x800A7568u + 2u * i, completed = 0x800A905Cu + 2u * i, sequence = r_u32(0x80091728u + 4u * i);
@@ -473,7 +283,7 @@ uint32 sub_8006F338(void)
             if (!r_u16(sequence + 2u * (uint32)(int32)(int16)r_u16(progress)))
             {
                 w_u16(completed, 1u);
-                draft_call_adapter(0x80035A08u, 47u, 2048u, 255u, 0u);
+                sound_play(47u, 2048u, 255u, NULL);
             }
         }
         else if (r_u16(progress) && bits)
@@ -484,140 +294,16 @@ uint32 sub_8006F338(void)
     draft_scratch_release(native_stack_mark);
 }
 
-/* FUNCTION_MARKER: sub_8002DA84 */
-uint32 sub_8002DA84(void)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 count = r_u32(0x800A576Cu), first = r_u32(0x800A5764u), second, outer, inner;
-    if ((int32)count < 2 || first == count - 1u)
-        return draft_scratch_result(native_stack_mark, (uint64)(1u));
-    second = r_u32(0x800A5768u);
-    outer = 0x800B3480u + 20u * first;
-    inner = 0x800B3480u + 20u * second;
-    if (r_u8(outer + 17u) || r_u8(inner + 17u))
-    {
-        uint32 object = r_u32(outer), other = r_u32(inner), dx = r_u32(object + 20u) - r_u32(other + 20u), dz = r_u32(object + 28u) - r_u32(other + 28u);
-        if ((int32)dx < 0)
-            dx = 0u - dx;
-        if ((int32)dz < 0)
-            dz = 0u - dz;
-        if ((int32)dx < 2048 && (int32)dz < 2048)
-        {
-            uint32 offset = 8u * (11u * r_u8(outer + 16u) + r_u8(inner + 16u)), mode = r_u8(0x800A57A8u + offset);
-            if (mode == 1u)
-                draft_call_adapter(r_u32(0x800A57ACu + offset), r_u32(inner), r_u32(0x800A5768u), r_u32(outer), r_u32(0x800A5764u));
-            else if (mode)
-                draft_call_adapter(r_u32(0x800A57ACu + offset), r_u32(outer), r_u32(0x800A5764u), other, r_u32(0x800A5768u));
-        }
-    }
-    second = r_u32(0x800A5768u) + 1u;
-    w_u32(0x800A5768u, second);
-    if (second == r_u32(0x800A576Cu))
-    {
-        first = r_u32(0x800A5764u);
-        w_u32(0x800A5764u, first + 1u);
-        w_u32(0x800A5768u, first + 2u);
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(r_u32(0x800A5764u) == r_u32(0x800A576Cu) - 1u));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-/* FUNCTION_MARKER: sub_8006E06C */
-uint32 sub_8006E06C(void)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 slot = 0u, point, cell, first, count, index, list, temporary;
-    while (slot < 8u && !r_u32(0x800A74F8u + 12u * slot))
-        ++slot;
-    if (slot == 8u)
-        return draft_scratch_result(native_stack_mark, (uint64)(1u));
-    point = 0x800A74F8u + 12u * slot;
-    cell = (uint32)((int32)r_u32(point) >> 12) + 80u * (uint32)((int32)r_u32(point + 8u) >> 12);
-    first = r_u16(r_u32(0x800A84F8u) + 8u * cell);
-    if (first)
-    {
-        count = r_u16(r_u32(0x800A7E24u) + 2u * (first - 1u));
-        list = 2u * first;
-        for (index = 0u; index < count; ++index, list += 2u)
-        {
-            uint32 record = r_u16(r_u32(0x800A7E24u) + list), type, offset = 0u;
-            if (record == 0x7FFFu)
-                continue;
-            type = r_u16(r_u32(0x800A7BFCu) + 8u * record);
-            while (r_u16(r_u32(0x800A8520u) + offset) != 0xFFFFu)
-            {
-                uint32 candidate = r_u16(r_u32(0x800A8520u) + offset);
-                offset += 2u;
-                if (candidate == type)
-                {
-                    uint32 data = r_u32(0x800A7BFCu) + 8u * record;
-                    temporary = draft_scratch_adapter(24u);
-                    w_u32(temporary, (r_u32(point) & 0xFFFFF000u) + (r_u16(data + 2u) & 0xFFFu));
-                    w_u32(temporary + 8u, (r_u32(point + 8u) & 0xFFFFF000u) + (r_u16(data + 4u) & 0xFFFu));
-                    w_u32(temporary + 4u, 0u - r_u16(data + 6u));
-                    if (draft_call_adapter(0x8006DFF8u, point, temporary))
-                    {
-                        draft_call_adapter(0x80060078u, temporary, (cell << 16) | index);
-                        w_u16(r_u32(0x800A7E24u) + list, (uint16)(r_u16(r_u32(0x800A7E24u) + list) | 0x7FFFu));
-                    }
-                }
-            }
-        }
-    }
-    w_u32(point, 0u);
-    return draft_scratch_result(native_stack_mark, (uint64)(0u));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-/* FUNCTION_MARKER: sub_80061E1C */
-uint32 sub_80061E1C(uint32 a1, uint32 a2, uint32 a3, uint32 a4, uint32 a5)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 temporary = draft_scratch_adapter(88u), distance, particle, angle, height;
-    w_u32(temporary + 48u, r_u32(0x800A635Cu));
-    w_u32(temporary + 52u, r_u32(0x800A6360u));
-    w_u16(temporary + 12u, 0u);
-    sub_80061D90(a1, a2, temporary);
-    distance = (uint32)draft_call_adapter(0x80069BE0u, (uint32)(int32)(int16)r_u16(temporary), (uint32)(int32)(int16)r_u16(temporary + 4u));
-    while ((int32)distance >= 201)
-    {
-        particle = (uint32)draft_call_adapter(0x80061CE4u, a3, a4, a5);
-        distance -= 200u;
-        angle = sub_80055A9C((uint32)(int32)(int16)r_u16(temporary), (uint32)(int32)(int16)r_u16(temporary + 4u));
-        w_u16(temporary + 10u, (uint16)angle);
-        draft_call_adapter(0x800551CCu, (uint32)(int32)(int16)angle, temporary + 16u);
-        w_u32(temporary + 56u, r_u32(a1));
-        w_u32(temporary + 60u, r_u32(a1 + 4u));
-        w_u32(temporary + 64u, r_u32(a1 + 8u));
-        draft_call_adapter(0x80031CE8u, temporary + 16u, temporary + 56u, temporary + 48u, a1);
-        height = 0u - (uint32)draft_call_adapter(0x8002E310u, a1, temporary + 72u, temporary + 80u);
-        w_u32(a1 + 4u, height);
-        angle = sub_80055A9C(height - r_u32(temporary + 60u), 200u);
-        w_u16(temporary + 8u, (uint16)angle);
-        draft_call_adapter(0x80055288u, temporary + 8u, particle + 36u);
-        particle += 20u;
-        sub_80061DD0(temporary + 56u, a1, particle);
-        draft_call_adapter(0x80061834u, temporary + 56u, particle, a5);
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)((int32)distance < 201));
-
-    draft_scratch_release(native_stack_mark);
-}
-
 /* FUNCTION_MARKER: sub_80049AC0 */
 uint32 sub_80049AC0(uint32 a1, uint32 a2)
 {
+    const COLLISION_SHAPE *model;
     uint32 native_stack_mark = draft_scratch_mark();
 
-    uint32 object = r_u32(a1), temporary, model, pass;
+    uint32 object = r_u32(a1), temporary, pass;
     if (r_u8(object + 197u) == 22u)
     {
-        if (sub_8002EAE4(object + 20u, a1 + 12u, 0u) << 16)
+        if (segment_clear_path(object + 20u, a1 + 12u, 0u) << 16)
             return draft_scratch_result(native_stack_mark, (uint64)(2u * (sub_800498D4(r_u32(a1), (uint32)(int32)(int16)a2) == 0u)));
         return draft_scratch_result(native_stack_mark, (uint64)(1u));
     }
@@ -626,16 +312,16 @@ uint32 sub_80049AC0(uint32 a1, uint32 a2)
     {
         uint32 x, y, z;
         w_u16(temporary + 18, 0);
-        model = r_u32(0x800A90ACu) + 40u * r_u8(r_u32(0x800A8548u) + r_u16(r_u32(a1) + 32u));
+        model = collision_shape(collision_shape_id(r_u16(r_u32(a1) + 32u)));
         if (!pass)
-            w_u16(temporary + 16u, (uint16)((19 * (r_s16(model) + r_s16(model + 24))) / 40));
+            w_u16(temporary + 16u, (uint16)((19 * (model->corners[0].x + model->corners[3].x)) / 40));
         else
-            w_u16(temporary + 16u, (uint16)((19 * (r_s16(model + 8) + r_s16(model + 16))) / 40));
-        model = r_u32(0x800A90ACu) + 40u * r_u8(r_u32(0x800A8548u) + r_u16(r_u32(a1) + 32u));
+            w_u16(temporary + 16u, (uint16)((19 * (model->corners[1].x + model->corners[2].x)) / 40));
+        model = collision_shape(collision_shape_id(r_u16(r_u32(a1) + 32u)));
         if (!pass)
-            w_u16(temporary + 20u, (uint16)((19 * (r_s16(model + 4) + r_s16(model + 28))) / 40));
+            w_u16(temporary + 20u, (uint16)((19 * (model->corners[0].z + model->corners[3].z)) / 40));
         else
-            w_u16(temporary + 20u, (uint16)((19 * (r_s16(model + 12) + r_s16(model + 20))) / 40));
+            w_u16(temporary + 20u, (uint16)((19 * (model->corners[1].z + model->corners[2].z)) / 40));
         object = r_u32(a1);
         x = r_u32(object + 20u);
         y = r_u32(object + 24u);
@@ -643,8 +329,8 @@ uint32 sub_80049AC0(uint32 a1, uint32 a2)
         w_u32(temporary, x);
         w_u32(temporary + 4u, y);
         w_u32(temporary + 8u, z);
-        sub_80031DC8(r_u32(a1) + 36u, temporary, temporary + 16u);
-        if (!(sub_8002EAE4(temporary, a1 + 12u, 0u) << 16))
+        transform_add_offset(r_u32(a1) + 36u, temporary, temporary + 16u);
+        if (!(segment_clear_path(temporary, a1 + 12u, 0u) << 16))
             return draft_scratch_result(native_stack_mark, (uint64)(1u));
     }
     return draft_scratch_result(native_stack_mark, (uint64)(2u * (sub_800498D4(r_u32(a1), (uint32)(int32)(int16)a2) == 0u)));
@@ -715,24 +401,26 @@ uint32 sub_800442FC(uint32 a1, uint32 a2, uint32 a3, uint32 a4, uint32 a5, uint3
     draft_scratch_release(native_stack_mark);
 }
 
-/* FUNCTION_MARKER: sub_800570DC */
-uint32 sub_800570DC(uint32 a1, uint32 a2)
+uint32 spawn_traffic_vehicle(uint32 node, uint32 model_index)
 {
+    FUNCTION_MARKER(0x800570DCu, "1.EXE");
     uint32 native_stack_mark = draft_scratch_mark();
 
-    uint32 source = 8u * a1, destination, next, object, model, angle, lane, record, temporary, value, cosine, sine;
-    if (r_u32(r_u32(0x800A84FCu) + source + 4u) & 0x100u)
+    const ROAD_NODE *source = road_node(node);
+    uint32 *record;
+    uint32 next, object, model, angle, lane, temporary, value, cosine, sine;
+    if (source->flags & 0x100u)
         return draft_scratch_result(native_stack_mark, (uint64)(0xFFFFFFFFu));
-    next = sub_80069F84(a1);
+    next = random_road_neighbor(node);
     if ((int32)next < 0)
         return draft_scratch_result(native_stack_mark, (uint64)(0xFFFFFFFFu));
-    destination = 8u * next;
-    record = r_u32(0x800A7E2Cu) + 4u * ((uint32)((int32)r_u32(r_u32(0x800A84FCu) + destination + 4u) >> 11) + sub_80069EFC(a1, next));
-    if ((r_u32(record) & 0xFFFFF000u) != 0xFFFFF000u)
+    const ROAD_NODE *destination = road_node(next);
+    record = road_link(next, find_road_lane(node, next));
+    if ((*record & 0xFFFFF000u) != 0xFFFFF000u)
         return draft_scratch_result(native_stack_mark, (uint64)(0xFFFFFFFFu));
-    object = (uint32)draft_call_adapter(0x800226E4u, 96u);
+    object = create_model_actor(96u);
     w_u8(object + 34u, 8u);
-    model = r_u16(r_u32(0x800A62ECu) + 2u * a2);
+    model = scene_model_id(model_index);
     w_u32(object, 0x80056AA8u);
     w_u8(object + 14u, (uint8)(r_u8(object + 14u) | 2u));
     w_u8(object + 13u, 2u);
@@ -742,46 +430,43 @@ uint32 sub_800570DC(uint32 a1, uint32 a2)
     w_u32(object + 84u, 0u);
     w_u16(object + 10u, 0u);
     w_u16(object + 32u, (uint16)model);
-    record = r_u32(0x800A84FCu);
-    angle = sub_80055A9C((r_u32(record + destination) & 0x3FFu) - (r_u32(record + source) & 0x3FFu), ((r_u32(record + destination) >> 10) & 0x3FFu) - ((r_u32(record + source) >> 10) & 0x3FFu)) & 0xFFFu;
+    angle = vector_bearing((destination->position & 0x3FFu) - (source->position & 0x3FFu), ((destination->position >> 10) & 0x3FFu) - ((source->position >> 10) & 0x3FFu)) & 0xFFFu;
     w_u16(object + 76u, (uint16)angle);
     w_u16(object + 78u, (uint16)angle);
-    lane = 608u * r_u32(0x800A6224u);
-    cosine = (uint32)(int32)(int16)r_u16(0x80010AE0u + 2u * angle);
-    sine = (uint32)(int32)(int16)r_u16(0x800102E0u + 2u * angle);
-    record = r_u32(0x800A84FCu) + source;
-    w_u32(object + 68u, ((r_u32(record) & 0x3FFu) << 9) + (uint32)((int32)(952u * sine + lane * cosine) >> 12));
+    lane = 608u * (uint32)mission_data.lane_sign;
+    cosine = (uint32)game_cosine[angle];
+    sine = (uint32)game_sine[angle];
+    w_u32(object + 68u, ((source->position & 0x3FFu) << 9) + (uint32)((int32)(952u * sine + lane * cosine) >> 12));
     angle = r_u16(object + 76u) & 0xFFFu;
-    cosine = (uint32)(int32)(int16)r_u16(0x80010AE0u + 2u * angle);
-    sine = (uint32)(int32)(int16)r_u16(0x800102E0u + 2u * angle);
-    w_u32(object + 72u, (((r_u32(record) >> 10) & 0x3FFu) << 9) + (uint32)((int32)(952u * cosine - lane * sine) >> 12));
-    value = (r_u32(record) >> 12) & 0xFF00u;
+    cosine = (uint32)game_cosine[angle];
+    sine = (uint32)game_sine[angle];
+    w_u32(object + 72u, (((source->position >> 10) & 0x3FFu) << 9) + (uint32)((int32)(952u * cosine - lane * sine) >> 12));
+    value = (source->position >> 12) & 0xFF00u;
     w_u32(object + 20u, r_u32(object + 68u));
     w_u32(object + 24u, 0u - value);
     w_u32(object + 28u, r_u32(object + 72u));
     temporary = draft_scratch_adapter(16u);
-    value = (uint32)draft_call_adapter(0x8002E310u, object + 20u, temporary, temporary + 8u);
-    model = r_u32(0x800A90ACu) + 40u * r_u8(r_u32(0x800A8548u) + r_u16(object + 32u));
-    w_u32(object + 24u, 0u - value - (uint32)((int32)((uint32)r_u16(model + 32u) << 16) >> 17));
+    value = terrain_height(object + 20u, temporary, temporary + 8u, NULL);
+    const COLLISION_SHAPE *shape = collision_shape(collision_shape_id(r_u16(object + 32u)));
+    w_u32(object + 24u, 0u - value - (uint32)((int32)((uint32)(uint16)shape->height << 16) >> 17));
     sub_8005603C(object, next);
-    w_u8(object + 89u, (uint8)sub_80069EFC(a1, next));
-    record = r_u32(0x800A7E2Cu) + 4u * ((uint32)((int32)r_u32(r_u32(0x800A84FCu) + destination + 4u) >> 11) + r_u8(object + 89u));
-    w_u32(record, (r_u32(record) & 0xFFFu) | ((object - r_u32(0x800A8738u)) << 12));
+    w_u8(object + 89u, (uint8)find_road_lane(node, next));
+    record = road_link(next, r_u8(object + 89u));
+    *record = (*record & 0xFFFu) | ((object - object_heap_base) << 12);
     w_u16(object + 64u, (uint16)next);
-    w_u16(object + 66u, (uint16)sub_8006A0A0(next, a1));
-    w_u8(object + 89u, (uint8)sub_80069EFC(r_u16(object + 64u), r_u16(object + 66u)));
+    w_u16(object + 66u, (uint16)choose_traffic_turn(next, node));
+    w_u8(object + 89u, (uint8)find_road_lane(r_u16(object + 64u), r_u16(object + 66u)));
     w_u16(object + 90u, 1u);
-    draft_call_adapter(0x80054D38u, 0u, (uint32)(int32)(int16)r_u16(object + 78u) + 2048u, 0u, object + 36u);
-    value = (uint32)draft_call_adapter(0x80069BE0u, r_u32(object + 68u) - r_u32(object + 20u), r_u32(object + 72u) - r_u32(object + 28u));
+    make_scene_rotation(0u, (uint32)(int32)(int16)r_u16(object + 78u) + 2048u, 0u, object + 36u);
+    value = vector_length(r_u32(object + 68u) - r_u32(object + 20u), r_u32(object + 72u) - r_u32(object + 28u));
     w_u32(object + 80u, value - 1000u);
     w_u16(object + 56u, 1u);
     w_u8(object + 8u, 255u);
     w_u16(object + 58u, 256u);
     w_u32(object + 60u, 0u);
-    if (a2 == 6u)
+    if (model_index == 6u)
     {
-        value = 5u * r_u32(0x800A63DCu) + 1u;
-        w_u32(0x800A63DCu, value);
+        value = game_random();
         if (!(value & 3u))
             return draft_scratch_result(native_stack_mark, (uint64)(0u));
         w_u8(object + 9u, 1u);
@@ -795,7 +480,7 @@ static uint32 draft_actor_route_distance(uint32 object)
 {
     uint32 target_x = r_u32(object + 68), object_x = r_u32(object + 20);
     uint32 target_z = r_u32(object + 72), object_z = r_u32(object + 28);
-    return (uint32)draft_call_adapter(0x80069BE0, target_x - object_x, target_z - object_z);
+    return vector_length(target_x - object_x, target_z - object_z);
 }
 
 /* FUNCTION_MARKER: sub_80056AA8 */
@@ -804,7 +489,8 @@ uint32 sub_80056AA8(uint32 a1)
     uint32 native_stack_mark = draft_scratch_mark();
 
     uint32 flags = r_u8(a1 + 91);
-    uint32 state = r_u8(a1 + 90), node, record, other, distance, result, seed;
+    uint32 *record;
+    uint32 state = r_u8(a1 + 90), node, other, distance, result, seed;
     w_u8(a1 + 91, flags & 0x80);
     switch (state)
     {
@@ -813,18 +499,16 @@ uint32 sub_80056AA8(uint32 a1)
             draft_call_adapter(0x8005612Cu, a1, r_u16(a1 + 64u), r_u16(a1 + 66u));
             w_u32(a1 + 80, draft_actor_route_distance(a1));
             node = r_u16(a1 + 64);
-            uint32 node_table = r_u32(0x800A84FC);
-            uint32 header = r_u32(node_table + 8 * node + 4);
             uint32 lane = r_u8(a1 + 88);
-            record = r_u32(0x800A7E2C) + 4 * ((uint32)((sint32)header >> 11) + lane);
-            uint32 packed = r_u32(record);
-            if ((packed >> 12) + r_u32(0x800A8738) == a1)
-                w_u32(record, packed | 0xFFFFF000);
+            record = road_link(node, lane);
+            uint32 packed = *record;
+            if ((packed >> 12) + object_heap_base == a1)
+                *record = packed | 0xFFFFF000;
             w_u8(a1 + 90u, 2u);
             break;
         }
         case 4u:
-            node = r_u32(r_u32(0x800A84FCu) + 8u * r_u16(a1 + 64u) + 4u);
+            node = road_node(r_u16(a1 + 64u))->flags;
             if ((node & 0x300u) && (node & 15u) >= 3u)
                 w_u8(a1 + 91u, (uint8)(r_u8(a1 + 91u) | 1u));
             else
@@ -832,16 +516,14 @@ uint32 sub_80056AA8(uint32 a1)
                 uint32 lane = r_u8(a1 + 89);
                 uint32 current_node = r_u16(a1 + 64), next_node = r_u16(a1 + 66);
                 w_u8(a1 + 88, lane);
-                w_u8(a1 + 89, sub_80069EFC(current_node, next_node));
+                w_u8(a1 + 89, find_road_lane(current_node, next_node));
                 next_node = r_u16(a1 + 66);
-                uint32 node_table = r_u32(0x800A84FC);
-                uint32 header = r_u32(node_table + 8 * next_node + 4);
                 lane = r_u8(a1 + 89);
-                record = r_u32(0x800A7E2C) + 4 * ((uint32)((sint32)header >> 11) + lane);
-                other = r_u32(record) >> 12;
+                record = road_link(next_node, lane);
+                other = *record >> 12;
                 if (other != 0xFFFFF)
                 {
-                    other += r_u32(0x800A8738);
+                    other += object_heap_base;
                     if (other == a1)
                         other = 0;
                 }
@@ -849,15 +531,12 @@ uint32 sub_80056AA8(uint32 a1)
                     other = 0;
                 w_u32(a1 + 84, other);
                 next_node = r_u16(a1 + 66);
-                node_table = r_u32(0x800A84FC);
-                header = r_u32(node_table + 8 * next_node + 4);
                 lane = r_u8(a1 + 89);
-                record = r_u32(0x800A7E2C) + 4 * ((uint32)((sint32)header >> 11) + lane);
-                uint32 packed = r_u32(record);
-                uint32 base = r_u32(0x800A8738);
-                w_u32(record, (packed & 0xFFF) | ((a1 - base) << 12));
-                node = node_table + 8 * r_u16(a1 + 64);
-                w_u32(node + 4, r_u32(node + 4) | 0x100);
+                record = road_link(next_node, lane);
+                uint32 packed = *record;
+                uint32 base = object_heap_base;
+                *record = (packed & 0xFFF) | ((a1 - base) << 12);
+                road_node(r_u16(a1 + 64))->flags |= 0x100;
                 w_u32(a1 + 80, draft_actor_route_distance(a1));
                 w_u8(a1 + 90, 6);
                 w_u8(a1 + 91, 0);
@@ -866,16 +545,15 @@ uint32 sub_80056AA8(uint32 a1)
         case 5u:
         {
             sub_8005603C(a1, r_u16(a1 + 66u));
-            node = r_u32(0x800A84FCu) + 8u * r_u16(a1 + 64u);
-            w_u32(node + 4u, r_u32(node + 4u) & ~0x100u);
+            road_node(r_u16(a1 + 64u))->flags &= ~0x100u;
             uint32 next_node = r_u16(a1 + 66);
             node = r_u16(a1 + 64);
             w_u16(a1 + 64, next_node);
-            next_node = sub_8006A0A0(r_u16(a1 + 64), node);
+            next_node = choose_traffic_turn(r_u16(a1 + 64), node);
             uint32 target_x = r_u32(a1 + 68), object_x = r_u32(a1 + 20);
             w_u16(a1 + 66, next_node);
             uint32 target_z = r_u32(a1 + 72), object_z = r_u32(a1 + 28);
-            w_u32(a1 + 80, (uint32)draft_call_adapter(0x80069BE0, target_x - object_x, target_z - object_z) - 1000);
+            w_u32(a1 + 80, vector_length(target_x - object_x, target_z - object_z) - 1000);
             w_u8(a1 + 90u, 1u);
             break;
         }
@@ -883,13 +561,12 @@ uint32 sub_80056AA8(uint32 a1)
         case 8u:
             if (r_u8(a1 + 12u) >= 4u)
             {
-                uint32 countdown = r_u32(a1 + 80), step = r_u32(0x800A9010);
+                uint32 countdown = r_u32(a1 + 80), step = frame_ticks;
                 uint32 model = r_u16(a1 + 32);
-                node = r_u32(0x800A8548) + model;
                 w_u32(a1 + 80, countdown - step);
-                model = r_u8(node);
-                sint32 height = r_s16(r_u32(0x800A90AC) + 40 * model + 32);
-                draft_call_adapter(0x80029970, a1, (uint32)height, 1, 1, a1 + 20);
+                model = collision_shape_id(model);
+                sint32 height = collision_shape(model)->height;
+                queue_actor_contact(a1, (uint32)height, 1, 1, a1->draw.position);
             }
             if (r_u8(a1 + 12u))
             {
@@ -910,18 +587,18 @@ uint32 sub_80056AA8(uint32 a1)
         uint32 other_z = r_u32(other + 28), object_z = r_u32(a1 + 28);
         uint32 dx = other_x - object_x, dz = other_z - object_z;
         uint32 abs_x = (sint32)dx < 0 ? 0 - dx : dx, abs_z = (sint32)dz < 0 ? 0 - dz : dz;
-        uint32 other_model = r_u16(other + 32), translation = r_u32(0x800A8548);
-        other_model = r_u8(translation + other_model);
-        uint32 models = r_u32(0x800A90AC), own_model = r_u16(a1 + 32);
-        own_model = r_u8(translation + own_model);
-        sint32 radius = r_s16(models + 40 * other_model + 34);
-        radius += r_s16(models + 40 * own_model + 34);
+        uint32 other_model = r_u16(other + 32);
+        other_model = collision_shape_id(other_model);
+        uint32 own_model = r_u16(a1 + 32);
+        own_model = collision_shape_id(own_model);
+        sint32 radius = collision_shape(other_model)->length;
+        radius += collision_shape(own_model)->length;
         distance = (int32)abs_x < (int32)abs_z ? abs_z : abs_x;
         if ((radius >> 1) + 500 >= (int32)distance)
         {
             uint32 other_yaw = r_u16(other + 78), own_yaw = r_u16(a1 + 78);
             uint32 difference = (other_yaw - own_yaw) & 4095;
-            uint32 bearing = sub_80055A9C(dx, dz);
+            uint32 bearing = vector_bearing(dx, dz);
             own_yaw = r_u16(a1 + 78);
             bearing = (bearing - own_yaw) & 4095;
             int32 signed_difference, signed_bearing;
@@ -937,8 +614,7 @@ uint32 sub_80056AA8(uint32 a1)
                 signed_bearing = -signed_bearing;
             if (signed_difference < 1024 && signed_bearing < 1024)
                 w_u8(a1 + 91u, (uint8)(r_u8(a1 + 91u) | 1u));
-            seed = 5u * r_u32(0x800A63DCu) + 1u;
-            w_u32(0x800A63DCu, seed);
+            seed = game_random();
             w_u16(a1 + 92u, (uint16)(seed % 80u));
         }
     }
@@ -960,11 +636,9 @@ uint32 sub_80056AA8(uint32 a1)
             w_u16(a1 + 92, next_timer);
             if (!(next_timer << 16))
             {
-                seed = 5u * r_u32(0x800A63DCu) + 1u;
-                w_u32(0x800A63DCu, seed);
-                draft_call_adapter(0x80035A08u, 60u, (seed & 127u) | 1024u, 0u, a1 + 20u, 0);
-                seed = 5u * r_u32(0x800A63DCu) + 1u;
-                w_u32(0x800A63DCu, seed);
+                seed = game_random();
+                sound_play(60u, (seed & 127u) | 1024u, 0u, a1 + 20u);
+                seed = game_random();
                 w_u16(a1 + 92u, (uint16)(seed % 80u));
             }
         }
@@ -978,11 +652,12 @@ uint32 sub_80056AA8(uint32 a1)
 /* FUNCTION_MARKER: sub_8004CAD4 */
 uint32 sub_8004CAD4(uint32 a1, uint32 a2, uint32 a3, uint32 a4)
 {
+    const COLLISION_SHAPE *model;
     uint32 native_stack_mark = draft_scratch_mark();
 
-    uint32 temporary = draft_scratch_adapter(12u), collision, distance, force = 0u, excluded = 0u, i, model;
+    uint32 temporary = draft_scratch_adapter(12u), collision, distance, force = 0u, excluded = 0u, i;
     int32 tilt, roll;
-    sub_80029DDC(a1, 0x800A6EF8u, r_u8(r_u32(0x800A8548u) + r_u16(a1 + 32u)));
+    build_collision_outline(a1, 0x800A6EF8u, collision_shape_id(r_u16(a1 + 32u)));
     {
         uint32 x = r_u32(a3), y = r_u32(a3 + 4u), z = r_u32(a3 + 8u);
         w_u32(temporary, x);
@@ -1000,14 +675,14 @@ uint32 sub_8004CAD4(uint32 a1, uint32 a2, uint32 a3, uint32 a4)
             w_u32(a1 + 28u, z);
             draft_call_adapter(0x8004C8A8u, a1);
         }
-        distance = (uint32)draft_call_adapter(0x80069BE0u, r_u32(a2), r_u32(a2 + 8u));
+        distance = vector_length(r_u32(a2), r_u32(a2 + 8u));
         {
             uint32 x = r_u32(a2) << 8;
             w_u32(a2 + 8u, r_u32(a2 + 8u) << 8);
             w_u32(a2, x);
         }
         distance <<= 8;
-        draft_call_adapter(0x80023918u, r_u32(0x800A6F38u + 12u * (collision - 1u)), r_u32(0x800A6F40u + 12u * (collision - 1u)), a2, a2 + 8u);
+        reflect_motion(r_u32(0x800A6F38u + 12u * (collision - 1u)), r_u32(0x800A6F40u + 12u * (collision - 1u)), a2, a2 + 8u);
         if ((int32)distance > 655360)
             draft_call_adapter(0x80023228u, a1 + 20u, 0x800A6F38u, 0x800A6EF8u, 1u, distance);
         {
@@ -1030,51 +705,52 @@ uint32 sub_8004CAD4(uint32 a1, uint32 a2, uint32 a3, uint32 a4)
     w_u16(0x800A6EFAu, 0u);
     w_u16(0x800A6EFCu, 0u);
     w_u16(0x800A6EFEu, 0u);
-    distance = 92u * (uint32)draft_call_adapter(0x80069BE0u, r_u32(a2), r_u32(a2 + 8u));
+    distance = 92u * vector_length(r_u32(a2), r_u32(a2 + 8u));
     if ((int32)distance > 1560000)
         distance = 1560000;
     sub_800287B4(a1, a4, distance, 0x800A6EF8u);
-    model = r_u32(0x800A90ACu) + 40u * r_u8(r_u32(0x800A8548u) + r_u16(a1 + 32u));
-    tilt = (int32)sub_80055A9C((uint32)(((int16)r_u16(0x800A6EFEu) + (int16)r_u16(0x800A6EFCu) - ((int16)r_u16(0x800A6EF8u) + (int16)r_u16(0x800A6EFAu))) >> 1), (uint32)(int32)(int16)r_u16(model + 34u)) - (int16)r_u16(a1 + 186u);
-    model = r_u32(0x800A90ACu) + 40u * r_u8(r_u32(0x800A8548u) + r_u16(a1 + 32u));
-    roll = (int32)sub_80055A9C((uint32)(((int16)r_u16(0x800A6EFCu) + (int16)r_u16(0x800A6EFAu) - ((int16)r_u16(0x800A6EFEu) + (int16)r_u16(0x800A6EF8u))) >> 1), (uint32)(int32)(int16)r_u16(model + 36u));
-    draft_call_adapter(0x80054D38u, (uint32)tilt, (uint32)(int32)(int16)r_u16(a1 + 182u) + 2048u, (uint32)(int32)(int16)r_u16(a1 + 184u) + (uint32)roll, a1 + 36u);
+    model = collision_shape(collision_shape_id(r_u16(a1 + 32u)));
+    tilt = (int32)vector_bearing((uint32)(((int16)r_u16(0x800A6EFEu) + (int16)r_u16(0x800A6EFCu) - ((int16)r_u16(0x800A6EF8u) + (int16)r_u16(0x800A6EFAu))) >> 1), (uint32)(int32)(int16)model->length) - (int16)r_u16(a1 + 186u);
+    model = collision_shape(collision_shape_id(r_u16(a1 + 32u)));
+    roll = (int32)vector_bearing((uint32)(((int16)r_u16(0x800A6EFCu) + (int16)r_u16(0x800A6EFAu) - ((int16)r_u16(0x800A6EFEu) + (int16)r_u16(0x800A6EF8u))) >> 1), (uint32)(int32)(int16)model->width);
+    make_scene_rotation((uint32)tilt, (uint32)(int32)(int16)r_u16(a1 + 182u) + 2048u, (uint32)(int32)(int16)r_u16(a1 + 184u) + (uint32)roll, a1 + 36u);
+    uint8 materials[2];
     if (r_u8(a1 + 89u))
     {
         force = 3u;
         for (i = 0u; i < 2u; ++i)
         {
-            w_u8(0x800A6EF8u + i, r_u8(a1 + 90u));
+            materials[i] = r_u8(a1 + 90u);
             excluded |= (r_u16(a1 + 210u + 16u * i) & 15u) << i;
         }
     }
     else
     {
         int32 sine;
-        uint32 bearing = sub_80055A9C(r_u32(a1 + 100u), r_u32(a1 + 104u));
-        sine = (int16)r_u16(0x800102E0u + 2u * ((r_u16(a1 + 182u) - bearing) & 0xFFFu));
+        uint32 bearing = vector_bearing(r_u32(a1 + 100u), r_u32(a1 + 104u));
+        sine = game_sine[(r_u16(a1 + 182u) - bearing) & 0xFFFu];
         if (sine < 0)
         {
-            bearing = sub_80055A9C(r_u32(a1 + 100u), r_u32(a1 + 104u));
-            sine = -(int16)r_u16(0x800102E0u + 2u * ((r_u16(a1 + 182u) - bearing) & 0xFFFu));
+            bearing = vector_bearing(r_u32(a1 + 100u), r_u32(a1 + 104u));
+            sine = -game_sine[(r_u16(a1 + 182u) - bearing) & 0xFFFu];
         }
         else
         {
-            bearing = sub_80055A9C(r_u32(a1 + 100u), r_u32(a1 + 104u));
-            sine = (int16)r_u16(0x800102E0u + 2u * ((r_u16(a1 + 182u) - bearing) & 0xFFFu));
+            bearing = vector_bearing(r_u32(a1 + 100u), r_u32(a1 + 104u));
+            sine = game_sine[(r_u16(a1 + 182u) - bearing) & 0xFFFu];
         }
         if (sine >= 2101 || r_u8(a1 + 89u) || r_u8(a1 + 199u))
             force = 3u;
         for (i = 0u; i < 2u; ++i)
         {
-            w_u8(0x800A6EF8u + i, r_u8(0x800A6F40u + i));
+            materials[i] = r_u8(0x800A6F40u + i);
             excluded |= (r_u16(a1 + 210u + 16u * i) & 15u) << i;
         }
     }
     if (r_u8(a1 + 197u) == 7u)
         force = 0u;
     else
-        sub_80061A78(a1, a1 + 272u, 0x800A6EF8u, force, excluded, 2u);
+        update_wheel_tracks(a1, materials, force, excluded, 2);
     return draft_scratch_result(native_stack_mark, (uint64)(excluded ? 0u : force & 1u));
 
     draft_scratch_release(native_stack_mark);
@@ -1215,7 +891,8 @@ uint32 sub_8004A17C(uint32 a1)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
-    uint32 temporary = draft_scratch_adapter(24u), object, state, result, next, node, x, z, limit = 3072u, close = 2048u;
+    ROAD_NODE *node;
+    uint32 temporary = draft_scratch_adapter(24u), object, state, result, next, x, z, limit = 3072u, close = 2048u;
     w_u32(temporary, r_u32(a1 + 12u));
     w_u32(temporary + 4u, r_u32(a1 + 16u));
     w_u32(temporary + 8u, r_u32(a1 + 20u));
@@ -1246,12 +923,12 @@ uint32 sub_8004A17C(uint32 a1)
             else
             {
                 w_u8(object + 87u, 1u);
-                sub_80031DC8(r_u32(a1 + 4u) + 36u, temporary, temporary + 16u);
+                transform_add_offset(r_u32(a1 + 4u) + 36u, temporary, temporary + 16u);
             }
             w_u32(r_u32(a1) + 92u, r_u32(temporary));
             w_u32(r_u32(a1) + 96u, r_u32(temporary + 8u));
             object = r_u32(a1);
-            result = sub_80055A9C(r_u32(temporary) - r_u32(object + 20u), r_u32(temporary + 8u) - r_u32(object + 28u));
+            result = vector_bearing(r_u32(temporary) - r_u32(object + 20u), r_u32(temporary + 8u) - r_u32(object + 28u));
             w_u16(r_u32(a1) + 180u, (uint16)result);
             if ((int32)r_u32(a1 + 8u) > 16384)
             {
@@ -1278,14 +955,14 @@ uint32 sub_8004A17C(uint32 a1)
             object = r_u32(a1);
             if ((int32)r_u32(a1 + 8u) > 4096)
             {
-                result = sub_80055A9C(r_u32(object + 116u) - r_u32(object + 20u), r_u32(object + 124u) - r_u32(object + 28u));
+                result = vector_bearing(r_u32(object + 116u) - r_u32(object + 20u), r_u32(object + 124u) - r_u32(object + 28u));
                 w_u16(r_u32(a1) + 180u, (uint16)result);
                 w_u32(r_u32(a1) + 92u, r_u32(r_u32(a1) + 116u));
                 w_u32(r_u32(a1) + 96u, r_u32(r_u32(a1) + 124u));
             }
             else
             {
-                result = sub_80055A9C(r_u32(a1 + 12u) - r_u32(object + 20u), r_u32(a1 + 20u) - r_u32(object + 28u));
+                result = vector_bearing(r_u32(a1 + 12u) - r_u32(object + 20u), r_u32(a1 + 20u) - r_u32(object + 28u));
                 w_u16(r_u32(a1) + 180u, (uint16)result);
                 w_u32(r_u32(a1) + 92u, r_u32(a1 + 12u));
                 w_u32(r_u32(a1) + 96u, r_u32(a1 + 20u));
@@ -1314,7 +991,7 @@ uint32 sub_8004A17C(uint32 a1)
         case 17u:
             sub_80049FBC(a1);
             object = r_u32(a1);
-            result = (uint32)(int32)(int16)r_u16(object + 188u) < r_u32(0x800A63E4u);
+            result = (uint32)(int32)(int16)r_u16(object + 188u) < roads.node_count;
             if (result)
                 return draft_scratch_result(native_stack_mark, (uint64)(result));
             w_u16(object + 152u, (uint16)(r_u16(object + 152u) + 1u));
@@ -1325,13 +1002,13 @@ uint32 sub_8004A17C(uint32 a1)
                 w_u16(object + 172u, (uint16)result);
                 w_u16(r_u32(a1) + 174u, r_u16(r_u32(a1) + 170u));
                 object = r_u32(a1);
-                result = sub_80047788(object, r_u32(r_u32(0x800A851Cu) + 4u * (uint32)(int32)(int16)r_u16(object + 164u)) + 20u);
+                result = choose_route_node(object, mission_actor(r_s16(object + 164u))->draw.position);
                 w_u16(r_u32(a1) + 174u, (uint16)result);
-                node = sub_800476D8((uint32)(int32)(int16)r_u16(r_u32(a1) + 172u));
-                x = ((r_u32(node) & 0x3FFu) << 9) - r_u32(r_u32(a1) + 20u);
-                node = sub_800476D8((uint32)(int32)(int16)r_u16(r_u32(a1) + 172u));
-                z = (((r_u32(node) >> 10) & 0x3FFu) << 9) - r_u32(r_u32(a1) + 28u);
-                result = sub_80055A9C(x, z) & 0xFFFu;
+                node = route_node((uint32)(int32)(int16)r_u16(r_u32(a1) + 172u));
+                x = ((node->position & 0x3FFu) << 9) - r_u32(r_u32(a1) + 20u);
+                node = route_node((uint32)(int32)(int16)r_u16(r_u32(a1) + 172u));
+                z = (((node->position >> 10) & 0x3FFu) << 9) - r_u32(r_u32(a1) + 28u);
+                result = vector_bearing(x, z) & 0xFFFu;
                 w_u16(r_u32(a1) + 180u, (uint16)result);
                 sub_800494F4(r_u32(a1), (uint32)(int32)(int16)r_u16(r_u32(a1) + 172u));
                 w_u8(r_u32(a1) + 199u, 0u);
@@ -1341,9 +1018,9 @@ uint32 sub_8004A17C(uint32 a1)
                 w_u16(r_u32(a1) + 114u, 0u);
                 goto state_thirteen;
             }
-            if (r_u32(0x800A8690u) && (r_u32(0x800A9A58u) == object || r_u32(0x800A622Cu) == object))
+            if (r_u32(0x800A8690u) && (scene_actors.camera_target == object || scene_actors.mission_target == object))
             {
-                w_u16(0x800A9734u, 2u);
+                mission_result = 2u;
                 return draft_scratch_result(native_stack_mark, (uint64)(2u));
             }
             object = r_u32(a1);
@@ -1360,10 +1037,10 @@ uint32 sub_8004A17C(uint32 a1)
             goto common;
         case 6u:
             sub_800494F4(r_u32(a1), (uint32)(int32)(int16)r_u16(r_u32(a1) + 174u));
-            node = sub_800476D8((uint32)(int32)(int16)r_u16(r_u32(a1) + 172u));
-            w_u32(node + 4u, r_u32(node + 4u) & ~0x200u);
+            node = route_node((uint32)(int32)(int16)r_u16(r_u32(a1) + 172u));
+            node->flags &= ~0x200u;
             object = r_u32(a1);
-            result = sub_80047788(object, r_u32(r_u32(0x800A851Cu) + 4u * (uint32)(int32)(int16)r_u16(object + 164u)) + 20u);
+            result = choose_route_node(object, mission_actor(r_s16(object + 164u))->draw.position);
             w_u16(r_u32(a1) + 172u, r_u16(r_u32(a1) + 174u));
             w_u16(r_u32(a1) + 174u, (uint16)result);
             w_u8(r_u32(a1) + 198u, 2u);
@@ -1379,8 +1056,8 @@ uint32 sub_8004A17C(uint32 a1)
         case 5u:
             if (r_u16(a1 + 24u))
             {
-                node = sub_800476D8((uint32)(int32)(int16)r_u16(r_u32(a1) + 174u));
-                w_u32(node + 4u, r_u32(node + 4u) | 0x200u);
+                node = route_node((uint32)(int32)(int16)r_u16(r_u32(a1) + 174u));
+                node->flags |= 0x200u;
             }
             w_u16(r_u32(a1) + 168u, r_u16(r_u32(a1) + 174u));
             w_u16(r_u32(a1) + 170u, 5u);
@@ -1433,7 +1110,7 @@ common:
     }
     if ((int16)r_u16(object + 114u) > 0)
     {
-        w_u16(object + 114u, (uint16)(r_u16(object + 114u) - r_u16(0x800A9010u)));
+        w_u16(object + 114u, (uint16)(r_u16(object + 114u) - (uint16)frame_ticks));
         if ((int16)r_u16(r_u32(a1) + 114u) <= 0)
         {
             w_u8(r_u32(a1) + 87u, 1u);

@@ -1,211 +1,154 @@
-#include "native_call_dispatch.h"
+#include "guidance.h"
+#include "weapons.h"
+#include "ground_effects.h"
+#include "actor_contacts.h"
+#include "sinking.h"
+#include "sound_voices.h"
+#include "map_objects.h"
+#include "camera_view.h"
+#include "scene_models.h"
+#include "scene_actors.h"
+#include "segment_collision.h"
+#include "game_time.h"
+#include "game_trig.h"
+#include "psx.h"
+#include "projectile_motion.h"
+#include <string.h>
 
-static uint32 projectile_advance_age(uint32 object)
+static void update_grenade(ACTOR *shot)
 {
-    uint32 tick = (uint32)((sint32)(r_u32(0x800A63D8) + 512) >> 10);
-    uint32 increment = (uint32)((sint32)(tick + 32) >> 6);
-    uint32 age = r_u16(object + 82) + increment;
-    w_u16(object + 82, age);
-    return age;
-}
-
-uint32 sub_8006CF20(uint32 owner, uint32 damage)
-{
-    uint32 mark = draft_scratch_mark();
-    uint32 offset = draft_scratch_adapter(8);
-    uint32 projectile, models, flags, model, result;
-    FUNCTION_MARKER(0x8006CF20, "1.EXE");
-    w_u32(offset, r_u32(0x800A6410));
-    w_u32(offset + 4, r_u32(0x800A6414));
-    projectile = sub_8006C094(owner, offset, 30720, 0, (uint32)-600, 1, (uint32)-16, 0, 0, 0);
-    models = r_u32(0x800A62EC);
-    w_u32(projectile + 76, 1024);
-    w_u32(projectile, 0x8006CE00);
-    flags = r_u8(projectile + 14);
-    w_u32(projectile + 72, 0);
-    w_u16(projectile + 82, 0);
-    w_u32(projectile + 16, owner);
-    w_u16(projectile + 58, damage);
-    model = r_u16(models + 0xF2);
-    w_u8(projectile + 14, flags | 2);
-    w_u16(projectile + 32, model);
-    result = (uint32)draft_call_adapter(0x80035A08, 17, 2048, 0xFF, projectile + 20, 0);
-    draft_scratch_release(mark);
-    return result;
-}
-
-uint32 sub_8006D3D4(uint32 owner, uint32 damage)
-{
-    uint32 mark = draft_scratch_mark();
-    uint32 offset = draft_scratch_adapter(8);
-    uint32 projectile, models, flags, model, result;
-    FUNCTION_MARKER(0x8006D3D4, "1.EXE");
-    w_u32(offset, r_u32(0x800A6410));
-    w_u32(offset + 4, r_u32(0x800A6414));
-    projectile = sub_8006C094(owner, offset, 30720, 0, (uint32)-600, 1, (uint32)-16, 0, 0, 0);
-    models = r_u32(0x800A62EC);
-    w_u32(projectile + 76, 1024);
-    w_u32(projectile, 0x8006D010);
-    flags = r_u8(projectile + 14);
-    w_u32(projectile + 72, 0);
-    w_u16(projectile + 82, 0);
-    w_u32(projectile + 16, owner);
-    w_u16(projectile + 58, damage);
-    w_u16(projectile + 128, 0);
-    model = r_u16(models + 0xF2);
-    w_u8(projectile + 14, flags | 2);
-    w_u16(projectile + 32, model);
-    result = (uint32)draft_call_adapter(0x80035A08, 17, 2048, 0xFF, projectile + 20, 0);
-    draft_scratch_release(mark);
-    return result;
-}
-
-uint32 sub_8006CE00(uint32 object)
-{
-    uint32 mark = draft_scratch_mark();
-    uint32 previous, x, y, z, result;
-    sint32 surface;
-    FUNCTION_MARKER(0x8006CE00, "1.EXE");
-    if (r_u16(object + 56))
+    FUNCTION_MARKER(0x8006CE00u, "1.EXE");
+    if (shot->trigger)
     {
-        result = sub_8002A5DC(object, (uint32)r_s16(object + 56));
-        goto finished;
+        detonate_projectile(shot, shot->trigger);
+        return;
     }
-    projectile_advance_age(object);
-    previous = draft_scratch_adapter(12);
-    x = r_u32(object + 20);
-    y = r_u32(object + 24);
-    z = r_u32(object + 28);
-    w_u32(previous, x);
-    w_u32(previous + 4, y);
-    w_u32(previous + 8, z);
-    sub_8006C94C(object, 102400, 512);
-    if ((uint16)sub_8002F3FC(previous, object + 20))
-        sub_8002A8F0(object);
+    shot->missile.age += (uint16)frame_ticks;
+    uint32 previous[3], *position = shot->draw.position;
+    memcpy(previous, position, sizeof(previous));
+    advance_grenade(shot, 102400, 512);
+    if ((uint16)clip_segment_to_map(previous, position))
+        trigger_projectile(shot);
     else
     {
-        surface = (sint16)sub_80030678(previous, object + 20);
+        sint16 surface = (sint16)resolve_ground_contact(previous, position);
         if (surface == 6)
         {
-            sub_80054934(object, 3);
-            result = sub_8002289C(object);
-            goto finished;
+            start_sinking(shot, 3);
+            deactivate_actor(shot);
+            return;
         }
         if (surface)
-            sub_8002A8F0(object);
+            trigger_projectile(shot);
     }
-    result = sub_80029970(object, 136, 6, 1, previous);
-finished:
-    draft_scratch_release(mark);
-    return result;
+    queue_actor_contact(shot, 136, 6, 1, previous);
 }
 
-uint32 sub_8006D010(uint32 object)
+static void update_bouncer(ACTOR *shot)
 {
-    uint32 mark = draft_scratch_mark();
-    uint32 scratch, x, y, z, value, ground_y, grounded = 0, result;
-    uint32 first_difference, difference, velocity, heading;
-    FUNCTION_MARKER(0x8006D010, "1.EXE");
-    if (!r_u8(object + 12))
+    FUNCTION_MARKER(0x8006D010u, "1.EXE");
+    if (!shot->visibility)
     {
-        result = sub_8002289C(object);
-        goto finished;
+        deactivate_actor(shot);
+        return;
     }
-    if (r_u16(object + 56))
+    if (shot->trigger)
     {
-        result = sub_8002A5DC(object, (uint32)r_s16(object + 56));
-        goto finished;
+        detonate_projectile(shot, shot->trigger);
+        return;
     }
-    value = projectile_advance_age(object);
-    if ((sint16)value >= 1201)
+    shot->missile.age += (uint16)frame_ticks;
+    if (shot->missile.age >= 1201)
         goto destroy;
-    scratch = draft_scratch_adapter(32);
-    x = r_u32(object + 20);
-    y = r_u32(object + 24);
-    z = r_u32(object + 28);
-    w_u32(0x800A74E4, x);
-    w_u32(0x800A74E8, y);
-    w_u32(0x800A74EC, z);
-    x = r_u32(0x800A74E4);
-    y = r_u32(0x800A74E8);
-    w_u32(0x800A74D8, x);
-    w_u32(0x800A74DC, y);
-    w_u32(0x800A74E0, r_u32(0x800A74EC));
-    value = (uint32)draft_call_adapter(0x8002E310, 0x800A74D8, scratch, scratch + 8);
-    first_difference = value + r_u32(object + 24);
-    // Both original paths repeat the height query before the near-surface test
-    value = (uint32)draft_call_adapter(0x8002E310, 0x800A74D8, scratch, scratch + 8);
-    difference = value + r_u32(object + 24);
-    if ((sint32)first_difference < 0)
-        difference = 0 - difference;
-    if ((sint32)difference < 10)
+    uint32 previous[3], contact[3], *position = shot->draw.position;
+    uint32 *velocity = shot->missile.velocity;
+    memcpy(previous, position, sizeof(previous));
+    memcpy(contact, previous, sizeof(contact));
+    sint16 normal[3];
+    uint16 surface = 0;
+    uint32 ground_y, grounded = 0;
+    uint32 first = terrain_height(previous, NULL, NULL, NULL) + position[1];
+    // keep the current surface when rolling stops before a second contact
+    uint32 difference = terrain_height(previous, NULL, &surface, NULL) + position[1];
+    if ((sint32)first < 0)
+        difference = 0u - difference;
+    uint32 vertical = (sint32)velocity[1] < 0 ? 0u - velocity[1] : velocity[1];
+    if ((sint32)difference < 10 && (sint32)vertical < 5120)
     {
-        velocity = r_u32(object + 64);
-        if ((sint32)velocity < 0)
-            velocity = 0 - velocity;
-        if ((sint32)velocity < 5120)
-        {
-            sub_8006A5AC(object, 5120, 0x800A74F0, scratch + 16);
-            grounded = 1;
-            ground_y = r_u32(object + 24);
-            value = sub_80069BE0(r_u32(0x800A74D8) - r_u32(object + 20), r_u32(0x800A74E0) - r_u32(object + 28));
-            x = r_u32(object + 60);
-            y = r_u16(object + 128);
-            z = r_u32(object + 68);
-            w_u16(object + 128, y - (value << 4));
-            heading = sub_80055A9C(x, z);
-            draft_call_adapter(0x80054D38, r_u16(object + 128), heading, 0, object + 36);
-            goto moved;
-        }
+        roll_grenade(shot, normal, &surface);
+        grounded = 1;
+        ground_y = position[1];
+        uint32 length = vector_length(previous[0] - position[0], previous[2] - position[2]);
+        shot->missile.roll -= length << 4;
+        uint32 heading = vector_bearing(velocity[0], velocity[2]);
+        make_scene_rotation(shot->missile.roll, heading, 0, &shot->draw.rotation);
     }
-    sub_8006C94C(object, 102400, 512);
-    ground_y = 0 - (uint32)draft_call_adapter(0x8002E310, object + 20, 0x800A74F0, scratch + 16);
-moved:
-    w_u32(0x800A74E8, r_u32(0x800A74E8) - 20);
-    if ((uint16)sub_8002F3FC(0x800A74E4, object + 20))
+    else
     {
-        x = r_u32(0x800A74E4);
-        z = r_u32(0x800A74EC);
-        w_u32(scratch + 20, r_u32(object + 60) << 6);
-        w_u32(scratch + 24, r_u32(object + 68) << 6);
-        sub_80023918(x, z, scratch + 20, scratch + 24);
-        x = (uint32)((sint32)(r_u32(scratch + 20) + 32) >> 6);
-        z = (uint32)((sint32)(r_u32(scratch + 24) + 32) >> 6);
-        w_u32(object + 60, x);
-        value = r_u8(object + 12);
-        w_u32(object + 68, z);
+        advance_grenade(shot, 102400, 512);
+        ground_y = 0u - terrain_height(position, normal, &surface, NULL);
+    }
+    contact[1] -= 20;
+    if ((uint16)clip_segment_to_map(contact, position))
+    {
+        uint32 x = velocity[0] << 6, z = velocity[2] << 6;
+        reflect_motion(contact[0], contact[2], &x, &z);
+        velocity[0] = (uint32)((sint32)(x + 32) >> 6);
+        velocity[2] = (uint32)((sint32)(z + 32) >> 6);
     }
     else
     {
         if (!ground_y)
             goto destroy;
-        if (r_s32(object + 24) < (sint32)ground_y)
+        if ((sint32)position[1] < (sint32)ground_y)
             goto effects;
-        if (r_s16(scratch + 16) == 6)
+        if (surface == 6)
         {
-            sub_80054934(object, 3);
-            result = sub_8002289C(object);
-            goto finished;
+            start_sinking(shot, 3);
+            deactivate_actor(shot);
+            return;
         }
         if (grounded)
             goto effects;
-        sub_8006CC30(0x800A74F0, object + 60);
-        w_u32(object + 24, ground_y);
-        value = r_u8(object + 12);
+        bounce_grenade(normal, velocity);
+        position[1] = ground_y;
     }
-    result = value < 3;
-    if (result)
-        goto finished;
-    draft_call_adapter(0x80035A08, 2, 2048, 0, object + 20, 0);
+    if (shot->visibility < 3)
+        return;
+    sound_play(2, 2048, 0, position);
 effects:
-    result = grounded;
-    if (r_u8(object + 12) >= 3)
-        result = sub_80029970(object, 136, grounded ? 4 : 6, 1, 0x800A74D8);
-    goto finished;
+    if (shot->visibility >= 3)
+        queue_actor_contact(shot, 136, grounded ? 4 : 6, 1, previous);
+    return;
 destroy:
-    sub_8002A8F0(object);
-    result = sub_8002A5DC(object, (uint32)r_s16(object + 56));
-finished:
-    draft_scratch_release(mark);
-    return result;
+    trigger_projectile(shot);
+    detonate_projectile(shot, shot->trigger);
+}
+
+static uint32 launch_grenade(ACTOR *owner, uint32 weapon, ACTOR_UPDATE update)
+{
+    SHORT_POINT offset = {{0, -100, 0, 0}};
+    ACTOR *shot = launch_missile(owner, offset, 30720, 0, (uint32)-600, (uint32)-16, 0, 0);
+    shot->missile.pitch = 1024;
+    shot->update = update;
+    shot->missile.heading = 0;
+    shot->missile.age = 0;
+    set_projectile_shooter(shot, owner);
+    shot->weapon_type = (uint16)weapon;
+    shot->missile.roll = 0;
+    shot->draw.model = scene_model_id(121);
+    shot->flags |= 2;
+    return sound_play(17, 2048, 255, shot->draw.position);
+}
+
+void fire_grenade(ACTOR *owner, uint32 weapon)
+{
+    FUNCTION_MARKER(0x8006CF20u, "1.EXE");
+    launch_grenade(owner, weapon, update_grenade);
+}
+
+void fire_bouncer(ACTOR *owner, uint32 weapon)
+{
+    FUNCTION_MARKER(0x8006D3D4u, "1.EXE");
+    launch_grenade(owner, weapon, update_bouncer);
 }

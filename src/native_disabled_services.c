@@ -10,15 +10,6 @@ uint32 ad_todo_service_unsigned(void)
     return 0;
 }
 
-sint32 ad_todo_init_tap(uint32 first, uint32 second, sint32 mode0, sint32 mode1)
-{
-    if (first)
-        xport_guest_fill(first, 255, 8);
-    if (second)
-        xport_guest_fill(second, 255, 8);
-    return 0;
-}
-
 uint32 ad_todo_card_exist(uint32 channel)
 {
     return 0;

@@ -1,3 +1,8 @@
+#include "mission.h"
+#include "actor_contacts.h"
+#include "sound_voices.h"
+#include "collision_shapes.h"
+#include "game_time.h"
 #include "native_call_dispatch.h"
 
 static sint32 motion_abs_half(uint32 address)
@@ -21,7 +26,7 @@ uint32 sub_80052284(uint32 object)
     for (uint32 i = 0; i < 3u; ++i)
         w_u32(local + 4u * i, r_u32(object + 20u + 4u * i));
     uint32 state = r_u32(object + 60u);
-    uint32 tick = (uint32)((sint32)r_u32(0x800A63D8u) >> 8);
+    uint32 tick = (frame_ticks << 8);
     w_u16(state + 20u, r_u16(state + 20u) + motion_step(r_u16(state + 12u), tick));
     state = r_u32(object + 60u);
     w_u16(state + 24u, r_u16(state + 24u) + motion_step(r_u16(state + 14u), tick));
@@ -35,10 +40,10 @@ uint32 sub_80052284(uint32 object)
             draft_call_adapter(0x800518C4u, state + 20u);
     }
     draft_call_adapter(0x80051BA4u, object, r_u32(object + 60u));
-    uint32 model = r_u8(r_u32(0x800A8548u) + r_u16(object + 32u));
-    sub_80029DDC(object, corners, model);
+    uint32 model = collision_shape_id(r_u16(object + 32u));
+    build_collision_outline(object, corners, model);
     sub_8002A300(corners);
-    tick = (uint32)((sint32)r_u32(0x800A63D8u) >> 8);
+    tick = (frame_ticks << 8);
     state = r_u32(object + 60u);
     w_u32(state, r_u32(state) + 781u * tick);
     state = r_u32(object + 60u);
@@ -49,7 +54,7 @@ uint32 sub_80052284(uint32 object)
         if ((sint16)contact < 0)
         {
             contact = (uint32) - (sint32)(sint16)contact;
-            tick = (uint32)((sint32)r_u32(0x800A63D8u) >> 8);
+            tick = (frame_ticks << 8);
             w_u32(r_u32(object + 60u), 390u * tick);
         }
         state = r_u32(object + 60u);
@@ -63,19 +68,19 @@ uint32 sub_80052284(uint32 object)
         }
         w_u32(r_u32(object + 60u), 0u);
         if (!r_u16(r_u32(object + 60u) + 26u))
-            draft_call_adapter(0x80035A08u, 8u, 500u, 128u, 0u, 0u);
+            sound_play(8u, 500u, 128u, NULL);
         state = r_u32(object + 60u);
         if ((sint16)contact != (sint16)r_u16(state + 26u))
         {
             if (motion_abs_half(state + 12u) >= 9 && motion_abs_half(state + 14u) >= 9)
-                draft_call_adapter(0x80035A08u, 8u, 1024u, 128u, 0u, 0u);
+                sound_play(8u, 1024u, 128u, NULL);
             uint32 corner = local + 8u + (uint32)((sint32)(sint16)contact * 8);
             w_u32(r_u32(object + 60u) + 4u, (uint32)(sint32)(sint16)r_u16(corner));
             w_u32(r_u32(object + 60u) + 8u, (uint32)(sint32)(sint16)r_u16(corner + 4u));
         }
         w_u16(r_u32(object + 60u) + 26u, contact);
     }
-    tick = (uint32)((sint32)r_u32(0x800A63D8u) >> 8);
+    tick = (frame_ticks << 8);
     state = r_u32(object + 60u);
     uint32 x_step = motion_step(r_u16(state + 16u), tick);
     uint32 z_speed = r_u16(state + 18u);
@@ -105,8 +110,8 @@ uint32 sub_80052284(uint32 object)
     }
     uint32 kind = r_u16(object + 56u);
     uint32 category = kind >= 11u || kind == 1u ? 1u : (uint32)(sint32)(sint16)kind;
-    model = r_u8(r_u32(0x800A8548u) + r_u16(object + 32u));
-    sub_80029970(object, (uint32)(sint32)(sint16)r_u16(r_u32(0x800A90ACu) + 40u * model + 32u), category, 1u, local);
+    model = collision_shape_id(r_u16(object + 32u));
+    queue_actor_contact(object, (uint32)(sint32)collision_shape(model)->height, category, 1u, local);
     sub_80029D44(corners);
     draft_call_adapter(0x80051A8Cu, r_u32(object + 60u), object, corners, local, 1u);
     state = r_u32(object + 60u);
@@ -119,13 +124,13 @@ uint32 sub_80052284(uint32 object)
         w_u16(r_u32(object + 60u) + 14u, 0u);
         if (r_u16(object + 56u) == 2u)
         {
-            sub_80030F08((uint32)(sint32)(sint16)r_u16(object + 74u), (uint32)(sint32)(sint16)r_u16(object + 68u), 1u);
+            queue_message((uint32)(sint32)(sint16)r_u16(object + 74u), (uint32)(sint32)(sint16)r_u16(object + 68u), 1u);
             w_u8(object + 90u, 7u);
         }
     }
     uint32 result = r_u16(object + 56u);
     if (!result)
-        result = sub_80026BC4(r_u32(0x800A7BACu));
+        result = sub_80026BC4(mission_targets.player);
     draft_scratch_release(mark);
     return result;
 }

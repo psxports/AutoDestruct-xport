@@ -1,3 +1,4 @@
+#include "actor_contacts.h"
 #include "native_call_dispatch.h"
 
 static uint32 proximity_within(uint32 first, uint32 second)
@@ -8,14 +9,15 @@ static uint32 proximity_within(uint32 first, uint32 second)
     return (sint32)difference < 257;
 }
 
-uint32 sub_8002E250(uint32 object, uint32 ignored, uint32 other, uint32 kind)
+uint32 collide_proximity(const CONTACT *left, const CONTACT *right)
 {
+    ACTOR *object = left->actor, *other = right->actor;
     FUNCTION_MARKER(0x8002E250, "1.EXE");
-    if (!proximity_within(r_u32(object + 20), r_u32(other + 20)))
+    if (!proximity_within(object->draw.position[0], other->draw.position[0]))
         return 0;
-    if (!proximity_within(r_u32(object + 28), r_u32(other + 28)))
+    if (!proximity_within(object->draw.position[2], other->draw.position[2]))
         return 0;
-    if (!proximity_within(r_u32(object + 24), r_u32(other + 24)))
-        return kind << 16;
-    return sub_8002AA2C(object, other, r_u8(0x800B3490 + 20 * (uint32)(sint32)(sint16)kind));
+    if (!proximity_within(object->draw.position[1], other->draw.position[1]))
+        return 0;
+    return sub_8002AA2C(object, other, right->category);
 }

@@ -302,6 +302,41 @@
     <ClCompile Include="..\..\native_disabled_services.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\game_time.c" />
+    <ClCompile Include="..\..\game_display.c" />
+    <ClCompile Include="..\..\scene_memory.c" />
+    <ClCompile Include="..\..\game_random.c" />
+    <ClCompile Include="..\..\ambient_spawn.c" />
+    <ClCompile Include="..\..\map_objects.c" />
+    <ClCompile Include="..\..\map_window.c" />
+    <ClCompile Include="..\..\placement_effect.c" />
+    <ClCompile Include="..\..\object_heap.c" />
+    <ClCompile Include="..\..\segment_collision.c" />
+    <ClCompile Include="..\..\road_network.c" />
+    <ClCompile Include="..\..\scene_actors.c" />
+    <ClCompile Include="..\..\scene_models.c" />
+    <ClCompile Include="..\..\model_render.c" />
+    <ClCompile Include="..\..\camera_view.c" />
+    <ClCompile Include="..\..\scene_lighting.c" />
+    <ClCompile Include="..\..\collision_shapes.c" />
+    <ClCompile Include="..\..\sprite_effects.c" />
+    <ClCompile Include="..\..\sound_bank.c" />
+    <ClCompile Include="..\..\sound_voices.c" />
+    <ClCompile Include="..\..\actor_animation.c" />
+    <ClCompile Include="..\..\sinking.c" />
+    <ClCompile Include="..\..\actor_contacts.c" />
+    <ClCompile Include="..\..\ground_effects.c" />
+    <ClCompile Include="..\..\weapons.c" />
+    <ClCompile Include="..\..\projectiles.c" />
+    <ClCompile Include="..\..\guidance.c" />
+    <ClCompile Include="..\..\reticles.c" />
+    <ClCompile Include="..\..\mission.c" />
+    <ClCompile Include="..\..\mission_messages.c" />
+    <ClCompile Include="..\..\mission_targets.c" />
+    <ClCompile Include="..\..\mission_triggers.c" />
+    <ClCompile Include="..\..\mission_pickups.c" />
+    <ClCompile Include="..\..\player_state.c" />
+    <ClCompile Include="..\..\game_trig.c" />
     <ClCompile Include="..\..\native_input.c" />
   </ItemGroup>
   <ItemGroup>

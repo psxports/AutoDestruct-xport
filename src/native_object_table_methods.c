@@ -1,3 +1,5 @@
+#include "mission.h"
+#include "game_trig.h"
 #include "native_call_dispatch.h"
 
 static uint32 object_table_near(uint32 first, uint32 second)
@@ -13,15 +15,15 @@ uint32 sub_800297FC(uint32 object)
     uint32 x = 0u - (uint32)(r_s32(object + 488) >> 8);
     uint32 z = 0u - (uint32)(r_s32(object + 496) >> 8);
     FUNCTION_MARKER(0x800297FC, "1.EXE");
-    return (uint32)(sint32)(sint16)sub_80055A9C(x, z);
+    return (uint32)(sint32)(sint16)vector_bearing(x, z);
 }
 
 uint32 sub_80029838(uint32 object)
 {
     uint32 length;
     FUNCTION_MARKER(0x80029838, "1.EXE");
-    length = sub_80069BE0((uint32)(r_s32(object + 488) >> 8), (uint32)(r_s32(object + 496) >> 8));
-    return (uint32)(sint32)(sint16)sub_80055A9C(r_u32(object + 492), length << 8);
+    length = vector_length((uint32)(r_s32(object + 488) >> 8), (uint32)(r_s32(object + 496) >> 8));
+    return (uint32)(sint32)(sint16)vector_bearing(r_u32(object + 492), length << 8);
 }
 
 uint32 sub_80022F20(uint32 object, uint32 event, uint32 position)
@@ -67,13 +69,9 @@ void sub_8002E308(void)
 {
 }
 
-void sub_800464A8(void)
-{
-}
-
 uint32 sub_80052E88(uint32 object)
 {
-    uint32 owner = r_u32(r_u32(0x800A851C) + 4 * (uint32)r_s16(object + 58));
+    ACTOR *owner = mission_actor(r_s16(object + 58));
     uint32 target = r_u32(r_u32(owner + 16));
     FUNCTION_MARKER(0x80052E88, "1.EXE");
     return (uint32)draft_call_adapter(target, owner);
@@ -81,7 +79,7 @@ uint32 sub_80052E88(uint32 object)
 
 uint32 sub_80052ED4(uint32 object, uint32 output)
 {
-    uint32 owner = r_u32(r_u32(0x800A851C) + 4 * (uint32)r_s16(object + 58));
+    ACTOR *owner = mission_actor(r_s16(object + 58));
     uint32 target = r_u32(r_u32(owner + 16) + 4);
     FUNCTION_MARKER(0x80052ED4, "1.EXE");
     return (uint32)draft_call_adapter(target, owner, output);
@@ -90,13 +88,13 @@ uint32 sub_80052ED4(uint32 object, uint32 output)
 uint32 sub_80052F20(uint32 object)
 {
     FUNCTION_MARKER(0x80052F20, "1.EXE");
-    return (uint32)(sint32)(sint16)sub_80055A9C((uint32)r_s16(object + 140), (uint32)r_s16(object + 142));
+    return (uint32)(sint32)(sint16)vector_bearing((uint32)r_s16(object + 140), (uint32)r_s16(object + 142));
 }
 
 uint32 sub_80052F54(uint32 object)
 {
     FUNCTION_MARKER(0x80052F54, "1.EXE");
-    return (uint32)(sint32)(sint16)sub_80055A9C((uint32)r_s16(object + 140), (uint32)r_s16(object + 142));
+    return (uint32)(sint32)(sint16)vector_bearing((uint32)r_s16(object + 140), (uint32)r_s16(object + 142));
 }
 
 void sub_80052F88(uint32 object, uint32 output)
@@ -121,7 +119,7 @@ uint32 sub_80051258(uint32 object)
 {
     uint32 motion = r_u32(object + 60);
     FUNCTION_MARKER(0x80051258, "1.EXE");
-    return sub_80069BE0((uint32)r_s16(motion + 16), (uint32)r_s16(motion + 18)) << 16;
+    return vector_length((uint32)r_s16(motion + 16), (uint32)r_s16(motion + 18)) << 16;
 }
 
 uint32 sub_8005128C(uint32 object, uint32 output)
@@ -173,7 +171,7 @@ uint32 sub_800454C0(uint32 object, uint32 event)
     FUNCTION_MARKER(0x800454C0, "1.EXE");
     if ((sint16)event == 51)
     {
-        result = r_u8(0x800A6EE4);
+        result = mission_tick_rate;
         w_u16(object + 90, event);
         w_u8(object + 89, result);
     }
@@ -195,22 +193,11 @@ uint32 sub_800454F8(uint32 object)
     return result;
 }
 
-uint32 sub_80040E64(uint32 object, uint32 output)
-{
-    uint32 result;
-    FUNCTION_MARKER(0x80040E64, "1.EXE");
-    w_u16(output, 0);
-    result = r_u16(object + 448);
-    w_u16(output + 4, 0);
-    w_u16(output + 2, result);
-    return result;
-}
-
 uint32 sub_800537B0(uint32 object)
 {
     uint32 motion = r_u32(object + 60);
     FUNCTION_MARKER(0x800537B0, "1.EXE");
-    return sub_80069BE0((uint32)(r_s32(motion + 72) >> 8), (uint32)(r_s32(motion + 76) >> 8)) << 8;
+    return vector_length((uint32)(r_s32(motion + 72) >> 8), (uint32)(r_s32(motion + 76) >> 8)) << 8;
 }
 
 uint32 sub_8005381C(uint32 object)
@@ -253,14 +240,6 @@ uint32 sub_8005387C(uint32 object)
 {
     FUNCTION_MARKER(0x8005387C, "1.EXE");
     return (uint32)r_s16(r_u32(object + 60) + 84);
-}
-
-void sub_8005413C(uint32 object, uint32 output)
-{
-    FUNCTION_MARKER(0x8005413C, "1.EXE");
-    w_u16(output, 0);
-    w_u16(output + 2, 0);
-    w_u16(output + 4, 0);
 }
 
 uint32 sub_80055F98(uint32 object)

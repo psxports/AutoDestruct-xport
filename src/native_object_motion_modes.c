@@ -1,3 +1,7 @@
+#include "scene_models.h"
+#include "object_heap.h"
+#include "game_random.h"
+#include "game_time.h"
 #include "native_call_dispatch.h"
 
 uint32 sub_80052C00(uint32 object, uint32 mode)
@@ -32,15 +36,15 @@ uint32 sub_80052988(uint32 object)
     FUNCTION_MARKER(0x80052988u, "1.EXE");
     uint32 previous = r_u32(object + 60u);
     if (previous)
-        sub_80064D60(previous);
-    uint32 state = (uint32)draft_call_adapter(0x80064B04u, 28u);
+        defer_object_free(previous);
+    uint32 state = allocate_object_memory(28u);
     if (!state)
         return 1u;
     uint32 kind = r_u16(object + 56u);
     w_u32(object + 60u, state);
     if (kind == 1u)
     {
-        uint32 model = r_u16(r_u32(0x800A62ECu) + 434u);
+        uint32 model = scene_model_id(217);
         w_u8(object + 14u, r_u8(object + 14u) | 2u);
         w_u16(object + 56u, 13u);
         w_u16(object + 32u, model);
@@ -63,9 +67,9 @@ uint32 sub_80052988(uint32 object)
     w_u32(object, 0x80052284u);
     w_u16(state + 16u, 0u);
     w_u16(state + 18u, 0u);
-    w_u16(state + 12u, (sub_80069A50() & 127u) - 64u);
-    uint32 random = sub_80069A50();
-    uint32 time = r_u32(0x800A63D8u);
+    w_u16(state + 12u, (game_random() & 127u) - 64u);
+    uint32 random = game_random();
+    uint32 time = (frame_ticks << 16);
     w_u16(state + 14u, (random & 127u) - 64u);
     w_u16(state + 26u, 0u);
     w_u32(state + 4u, 0u);
@@ -81,8 +85,8 @@ uint32 sub_80052B28(uint32 object, uint32 unused, uint32 angular_y, uint32 angul
     sub_8005792C(object);
     uint32 previous = r_u32(object + 60u);
     if (previous)
-        sub_80064D60(previous);
-    uint32 state = (uint32)draft_call_adapter(0x80064B04u, 28u);
+        defer_object_free(previous);
+    uint32 state = allocate_object_memory(28u);
     if (!state)
         return 13u;
     w_u16(object + 56u, 13u);

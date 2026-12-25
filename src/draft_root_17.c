@@ -1,11 +1,24 @@
+#include "mission.h"
+#include "actor_contacts.h"
+#include "sound_voices.h"
+#include "sound_bank.h"
+#include "scene_lighting.h"
+#include "camera_view.h"
+#include "scene_models.h"
+#include "scene_actors.h"
+#include "map_objects.h"
+#include "map_window.h"
+#include "game_display.h"
+#include "game_time.h"
+#include "game_trig.h"
 #include "draft_signatures.h"
 
-uint32 sub_80034CA8(uint32 object)
+uint32 show_message(MESSAGE_ENTRY *object)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
-    uint32 v, target, kind, i;
-    uint64 pair;
+    ACTOR *target;
+    uint32 v, kind, i;
     static const uint32 masks[8] = {0xFFFF8000u, 8192, 4096, 16384, 16, 64, 2048, 256};
     FUNCTION_MARKER(0x80034CA8u, "1.EXE");
     if (!r_u32(0x800A84D4u))
@@ -13,7 +26,7 @@ uint32 sub_80034CA8(uint32 object)
     draft_call_adapter(0x80078830u);
     if (r_s16(0x800A6D10u) == 2)
         return draft_scratch_result(native_stack_mark, (uint64)(r_u32(0x800A6D04u) == 3 ? 0xFFFFFFFE : 0xFFFFFFFF));
-    sub_80034868(object);
+    setup_message_view(object);
     w_u32(0x800A6CF8u, 0);
     w_u32(0x800A6D04u, 0);
     w_u32(0x800A6D08u, 0xFFFFFFFF);
@@ -24,18 +37,15 @@ uint32 sub_80034CA8(uint32 object)
     w_u16(0x800A6D10u, 0);
     w_u32(0x800A6D0Cu, 0);
     w_u32(0x800A6D24u, 0);
-    sub_80038964(0xFFFF);
+    controller_set_previous(0xFFFF);
     w_u32(0x800A902Cu, 1);
     w_u32(0x800A6C60u, 1);
-    w_u32(0x800A6D1Cu, 0);
-    w_u32(0x800A6D20u, 0);
-    pair = sub_8006984C(0, 0, r_s16(0x800A9734u) == 3 ? 3 : 20, 0);
-    w_u32(0x800A6CE4u, (uint32)pair);
-    w_u32(0x800A6CE8u, (uint32)(pair >> 32));
+    uint64 elapsed = 0;
+    uint64 timeout = game_duration(0, 0, mission_result == 3 ? 3 : 20, 0);
     for (;;)
     {
         w_u32(0x800A98F4u, 0);
-        sub_800697BC();
+        update_frame_ticks();
         if (r_u32(0x800A9760u) == 1)
         {
             if (r_u32(0x800A8E70u))
@@ -47,8 +57,7 @@ uint32 sub_80034CA8(uint32 object)
         }
         if (!r_u32(0x800A8E70u))
         {
-            target = r_u32(r_u32(0x800A851Cu) + 4 * (uint32)r_s16(object));
-            v = (uint32)draft_call_adapter(0x80077AC0u, target + 19, 1u, 1u, 287u);
+            v = sub_80077AC0(mission_message(object->id)->text, 1u, 1u, 287u);
             w_u32(0x800A6C90u, v);
         }
     after_initial_display:
@@ -60,17 +69,16 @@ uint32 sub_80034CA8(uint32 object)
         }
         v = r_u32(0x800A8690u) == 2 ? 1 : (uint32)draft_call_adapter(0x8005CC60u, 0x800A7E54u);
         w_u32(0x800A6D18u, v);
-        draft_call_adapter(0x800345B0u, object);
+        play_message_voice(object);
         if (r_u32(0x800A8690u) == 2)
         {
-            sub_8002DC94();
-            sub_80022A68(0);
-            v = r_u32(0x800A622Cu);
-            if (v)
+            resolve_actor_contacts();
+            update_scene_actors(0);
+            if (scene_actors.mission_target)
             {
-                target = r_u32(r_u32(0x800A851Cu) + 4 * (uint32)r_s16(r_u32(object + 8)));
-                w_u32(0x800A9A58u, v);
-                kind = r_u8(target + 13);
+                target = mission_actor(object->subjects->actor_id);
+                select_camera_target(scene_actors.mission_target);
+                kind = target->kind;
                 if (kind && (kind >= 9 || kind < 7))
                     draft_call_adapter(0x8005CC60u, 0x800A7E54u);
                 else
@@ -79,48 +87,43 @@ uint32 sub_80034CA8(uint32 object)
         }
         else
         {
-            sub_8002DC94();
+            resolve_actor_contacts();
             v = r_u32(0x800A7E04u);
             if (!v)
             {
-                sub_80022A68(3);
+                update_scene_actors(3);
                 v = r_u32(0x800A7E04u);
             }
             if (v == 1)
-                sub_80022A68(3);
+                update_scene_actors(3);
             if (r_u32(0x800A7E04u) == 2)
-                sub_80022A68(0);
+                update_scene_actors(0);
         }
-        draft_call_adapter(0x80021718u, 0x800A7EE4u, 1u);
-        sub_8005E31C();
-        sub_8005E7DC();
-        draft_call_adapter(0x80020E30u);
-        draft_call_adapter(0x8001F690u);
-        draft_call_adapter(0x8001F968u);
-        sub_80036BE4();
+        update_map_window(camera_view.pos, 1u);
+        update_camera_view();
+        position_background_model();
+        prepare_scene_view();
+        draw_scene();
+        draw_scene_sprites();
+        sound_update_loops();
         for (i = 0; i < 8; i++)
         {
-            v = (uint32)(int16)sub_80038970(masks[i]);
+            v = (uint32)(int16)controller_pressed(masks[i]);
             w_u32(0x800A6D14u, i ? r_u32(0x800A6D14u) + v : v);
         }
-        draft_call_adapter(0x8003438Cu, object);
-        draft_call_adapter(0x8001FF7Cu, 1u);
-        draft_call_adapter(0x8001F850u);
-        sub_8005A944();
+        draw_message(object);
+        present_frame(1);
+        clear_actor_draws();
+        advance_model_animation();
         v = r_u32(0x800A6C60u);
         if (v)
             w_u32(0x800A6C60u, v - 1);
         else
             draft_call_adapter(0x8007FED0u, 1u);
-        pair = ((uint64)r_u32(0x800A6D20u) << 32) | r_u32(0x800A6D1Cu);
-        pair = sub_80069974(pair);
-        w_u32(0x800A6D1Cu, (uint32)pair);
-        w_u32(0x800A6D20u, (uint32)(pair >> 32));
+        elapsed = advance_game_time(elapsed);
         if (!r_u32(0x800A6D24u))
         {
-            v = r_u32(0x800A6D20u);
-            target = r_u32(0x800A6CE8u);
-            if (((int32)v > (int32)target || (v == target && r_u32(0x800A6D1Cu) >= r_u32(0x800A6CE4u))) && r_s16(0x800A9734u) && r_s16(0x800A9A64u) == 1)
+            if ((sint64)elapsed >= (sint64)timeout && mission_result && sound_mix.music_active == 1)
                 w_u32(0x800A6D0Cu, 1);
             else if (sub_80034264() == 0xFFFFFFFF)
             {
@@ -136,10 +139,10 @@ uint32 sub_80034CA8(uint32 object)
         }
         if (r_u32(0x800A6D24u) == 1)
         {
-            draft_call_adapter(0x800205C8u, 0u, 6u, 0u);
+            start_screen_fade(0u, 6u, 0u);
             w_u32(0x800A6D24u, 2);
         }
-        if (r_u32(0x800A6D24u) == 2 && r_u8(0x800A7BDFu) && !r_u32(0x800A562Cu))
+        if (r_u32(0x800A6D24u) == 2 && screen_fade.complete && !game_display.active)
         {
             w_u16(0x800A6D10u, 2);
             break;
@@ -160,7 +163,8 @@ uint32 sub_8005ABD8(void)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
-    uint32 angle, font, glyph, i, j, o, type, uv, offset, result;
+    uint32 angle, font, glyph, i, j, type, uv, result;
+    ACTOR *o;
     int32 sine, cosine, x, y, rx, ry;
     FUNCTION_MARKER(0x8005ABD8u, "1.EXE");
     // TODO Bind polygon SDK boundaries using real MIPS argument counts
@@ -168,9 +172,9 @@ uint32 sub_8005ABD8(void)
     draft_call_adapter(0x80041C9Cu, 0x800A7460u, 0x54000040u, 3u, 3u, 6u, 68u, 31u, 352u, 480u);
     draft_call_adapter(0x80041DB4u, 0x800A7460u, 0xFFFFFF8Cu, 49u, 0u);
     draft_call_adapter(0x80041D90u, 0x800A7460u, 32768u);
-    draft_call_adapter(0x80020AB4u, 0x800A7460u, r_u32(0x800A9A74u) + 600, 1u, 0u);
-    sine = r_s16(0x800102E0u + 2 * angle);
-    cosine = r_s16(0x80010AE0u + 2 * angle);
+    draft_call_adapter(0x80020AB4u, 0x800A7460u, game_display.ordering + 600, 1u, 0u);
+    sine = game_sine[angle];
+    cosine = game_cosine[angle];
     for (i = 0; i < 4; i++)
     {
         x = r_s8(0x80091039u + 3 * i);
@@ -182,28 +186,27 @@ uint32 sub_8005ABD8(void)
         draft_call_adapter(0x80041C9Cu, 0x800A7460u, 0x54000040u, (uint32)r_u8(font + 2), (uint32)r_u8(font + 3), 13u, (uint32)r_u8(font), (uint32)r_u8(font + 1), (uint32)r_s16(0x800903C4u + 2 * r_u8(font + 4)), 481u);
         draft_call_adapter(0x80041D90u, 0x800A7460u, 28784u);
         draft_call_adapter(0x80041DB4u, 0x800A7460u, (uint32)rx - 120, (uint32)ry + 44, 0u);
-        draft_call_adapter(0x80020AB4u, 0x800A7460u, r_u32(0x800A9A74u) + 760, 1u, 0u);
+        draft_call_adapter(0x80020AB4u, 0x800A7460u, game_display.ordering + 760, 1u, 0u);
         font = r_u32(0x800A5F68u) + glyph;
         draft_call_adapter(0x80041C9Cu, 0x800A7460u, 0x64000040u, (uint32)r_u8(font + 2), (uint32)r_u8(font + 3), 13u, (uint32)r_u8(font), (uint32)r_u8(font + 1), (uint32)r_s16(0x800903C4u + 2 * r_u8(font + 4)), 481u);
         draft_call_adapter(0x80041D90u, 0x800A7460u, 0x808080u);
         draft_call_adapter(0x80041DB4u, 0x800A7460u, (uint32)rx - 119, (uint32)ry + 45, 0u);
-        draft_call_adapter(0x80020AB4u, 0x800A7460u, r_u32(0x800A9A74u) + 760, 1u, 0u);
+        draft_call_adapter(0x80020AB4u, 0x800A7460u, game_display.ordering + 760, 1u, 0u);
     }
     w_u32(0x800A7458u, (uint32)((int32)r_u32(0x800A7E14u) / 512) - 28);
     result = (uint32)((int32)r_u32(0x800A7E20u) / 512);
     w_u32(0x800A745Cu, 611 - result);
-    if (!r_u32(0x800A5690u))
+    if (!visible_targets()->count)
         return draft_scratch_result(native_stack_mark, (uint64)(result));
-    for (i = 0, offset = 0;; offset += 4)
+    for (i = 0;;)
     {
-        o = r_u32(r_u32(0x800A568Cu) + offset);
-        type = r_u8(o + 13);
-        if (r_u8(o + 12) >= 4 && !(type & 128) && (type & 15) >= 8)
-            draft_call_adapter(0x8006E2B8u, o);
-        o = r_u32(r_u32(0x800A568Cu) + offset);
-        x = (int32)((uint32)((int32)r_u32(o + 20) / 512) - r_u32(0x800A7458u));
-        y = (int32)(639 - r_u32(0x800A745Cu) - (uint32)((int32)r_u32(o + 28) / 512));
-        ++i;
+        o = visible_targets()->items[i].actor;
+        type = o->kind;
+        if (o->visibility >= 4 && !(type & 128) && (type & 15) >= 8)
+            attach_target_marker(o);
+        o = visible_targets()->items[i].actor;
+        x = (int32)((uint32)((int32)o->draw.position[0] / 512) - r_u32(0x800A7458u));
+        y = (int32)(639 - r_u32(0x800A745Cu) - (uint32)((int32)o->draw.position[2] / 512));
         if (x < 56 && y < 56 && x >= 0 && y >= 0)
         {
             x -= 28;
@@ -212,19 +215,20 @@ uint32 sub_8005ABD8(void)
             ry = (int32)((uint32)draft17_mul12(x, sine) + (uint32)draft17_mul12(y, cosine));
             for (j = 0; j < 2; j++)
             {
-                o = r_u32(r_u32(0x800A568Cu) + offset);
-                uv = r_u8(0x80090F90u + (r_u8(o + 13) & 15));
+                o = visible_targets()->items[i].actor;
+                uv = r_u8(0x80090F90u + (o->kind & 15));
                 draft_call_adapter(0x80041C9Cu, 0x800A7460u, j ? 0x64000040u : 0x54000040u, 4u, 4u, 6u, (uint32)r_u8(0x80091008u + 2 * uv), (uint32)r_u8(0x80091009u + 2 * uv), 352u, 480u);
                 draft_call_adapter(0x80041DB4u, 0x800A7460u, (uint32)rx - 116, (uint32)ry + 49, 0u);
                 if (!j)
                 {
-                    o = r_u32(r_u32(0x800A568Cu) + offset);
-                    draft_call_adapter(0x80041D90u, 0x800A7460u, r_u32(0x80090FA8u + 4 * (r_u8(o + 13) & 15)));
+                    o = visible_targets()->items[i].actor;
+                    draft_call_adapter(0x80041D90u, 0x800A7460u, r_u32(0x80090FA8u + 4 * (o->kind & 15)));
                 }
-                draft_call_adapter(0x80020AB4u, 0x800A7460u, r_u32(0x800A9A74u) + 600, 1u, 0u);
+                draft_call_adapter(0x80020AB4u, 0x800A7460u, game_display.ordering + 600, 1u, 0u);
             }
         }
-        result = i < r_u32(0x800A5690u);
+        ++i;
+        result = i < visible_targets()->count;
         if (!result)
             break;
     }
@@ -243,21 +247,21 @@ uint32 sub_8005CC60(uint32 object)
     FUNCTION_MARKER(0x8005CC60u, "1.EXE");
     // TODO Bind local vectors and matrix through project scratch adapter
     scratch = draft_scratch_adapter(80);
-    draft_call_adapter(0x8005B2ACu, 0x800A8808u, 0x800A87FCu, scratch);
-    angle = (int32)draft_call_adapter(0x80055A9Cu, r_u32(scratch), r_u32(scratch + 8));
+    camera_offset(0x800A8808u, 0x800A87FCu, scratch);
+    angle = (int32)vector_bearing(r_u32(scratch), r_u32(scratch + 8));
     rate = (int32)sub_8005B364(scratch);
-    step = r_u32(0x800A9010u);
+    step = frame_ticks;
     w_u16(scratch + 16, 0);
     w_u16(scratch + 18, 0);
     w_u16(scratch + 20, (0 - step) * (uint32)r_s16(0x800A8814u));
-    draft_call_adapter(0x800551CCu, (uint32)angle, scratch + 24);
-    draft_call_adapter(0x80031B6Cu, scratch + 24, scratch + 16, scratch + 48);
-    w_u16(scratch + 72, r_u16(0x800A563Cu) << 15);
-    draft_call_adapter(0x8002E310u, 0x800A8808u, scratch + 64, scratch + 72);
-    w_u32(0x800A563Cu, r_u16(scratch + 72) >> 15);
-    flags = (uint32)draft_call_adapter(0x80030214u, 0x800A8808u, 0x800A87FCu) & 3;
+    make_yaw_rotation((uint32)angle, scratch + 24);
+    camera_rotate_offset(scratch + 24, scratch + 16, scratch + 48);
+    w_u16(scratch + 72, (uint16)map_window.requested_layer << 15);
+    terrain_height(0x800A8808u, scratch + 64, scratch + 72, NULL);
+    map_window.requested_layer = r_u16(scratch + 72) >> 15;
+    flags = (uint32)terrain_pair_flags(0x800A8808u, 0x800A87FCu) & 3;
     w_u16(scratch + 72, 0);
-    draft_call_adapter(0x8002E310u, 0x800A7EE4u, scratch + 64, scratch + 72);
+    terrain_height(camera_view.pos, scratch + 64, scratch + 72, NULL);
     flags |= (r_u16(scratch + 72) >> 14) != 0;
     state = r_s16(0x800A8816u);
     switch (state)
@@ -282,7 +286,7 @@ uint32 sub_8005CC60(uint32 object)
             break;
         case 1:
             sub_8005E114(3, 50);
-            if (rate == -1 || r_u32(0x800A9A38u) == 1)
+            if (rate == -1 || map_objects.number == 1)
                 w_u16(0x800A8816u, 10);
             else
             {
@@ -297,7 +301,7 @@ uint32 sub_8005CC60(uint32 object)
         case 3:
             v = (uint32)draft_call_adapter(0x8005B32Cu, (uint32)r_s16(0x800A8814u), (uint32)rate, 10u);
             w_u16(0x800A8814u, v);
-            movement = (uint32)((int32)(12800u * (uint32)((int32)r_u32(0x800A63D8u) >> 8)) >> 16);
+            movement = (uint32)((int32)(12800u * (frame_ticks << 8)) >> 16);
             v = (uint32)draft_call_adapter(0x8005B32Cu, r_u32(0x800A880Cu), r_u32(0x800A8800u), movement);
             w_u32(0x800A880Cu, v);
             if (!rate)
@@ -315,13 +319,13 @@ uint32 sub_8005CC60(uint32 object)
         case 21:
         case 41:
         case 61:
-            if (!r_u8(0x800A7BDCu))
+            if (!screen_fade.blend)
             {
-                draft_call_adapter(0x800205C8u, 210u, 6u, 2u);
+                start_screen_fade(210u, 6u, 2u);
                 w_u16(0x800A8816u, state + 1);
                 w_u16(0x800A8818u, 64);
             }
-            else if (r_u8(0x800A7BDFu) == 1)
+            else if (screen_fade.complete == 1)
             {
                 w_u16(0x800A8816u, state + 2);
                 w_u16(0x800A8818u, 0);
@@ -331,13 +335,13 @@ uint32 sub_8005CC60(uint32 object)
         case 22:
         case 42:
         case 62:
-            v = r_u16(0x800A8818u) - r_u16(0x800A9010u);
+            v = r_u16(0x800A8818u) - (uint16)frame_ticks;
             w_u16(0x800A8818u, v);
             if ((int16)v < 0)
                 w_u16(0x800A8816u, state + 1);
             break;
         case 12:
-            draft_call_adapter(0x800205C8u, 210u, 6u, 3u);
+            start_screen_fade(210u, 6u, 3u);
             sub_8005CB7C();
             w_u16(0x800A8816u, 4);
             break;
@@ -354,7 +358,7 @@ uint32 sub_8005CC60(uint32 object)
             break;
         case 25:
         case 44:
-            draft_call_adapter(0x800205C8u, 210u, 6u, 3u);
+            start_screen_fade(210u, 6u, 3u);
             w_u16(0x800A8816u, 665);
             break;
         case 40:
@@ -382,8 +386,8 @@ uint32 sub_8005CC60(uint32 object)
             w_u16(0x800A8816u, 44);
             break;
         case 665:
-            if (r_u8(0x800A7BDFu))
-                w_u16(0x800A8816u, r_u8(0x800A7BDCu) ? 44 : 666);
+            if (screen_fade.complete)
+                w_u16(0x800A8816u, screen_fade.blend ? 44 : 666);
             break;
         case 666:
             done = 1;
@@ -393,7 +397,7 @@ uint32 sub_8005CC60(uint32 object)
     }
     w_u32(0x800A8808u, r_u32(0x800A8808u) + r_u32(scratch + 48));
     w_u32(0x800A8810u, r_u32(0x800A8810u) + r_u32(scratch + 56));
-    if ((!flags || r_u32(0x800A9A38u) == 4) && r_u32(object + 28) == 0xFF060000u && r_s16(object + 32) == 600)
+    if ((!flags || map_objects.number == 4) && r_u32(object + 28) == 0xFF060000u && r_s16(object + 32) == 600)
     {
         w_u16(object + 30, (uint16)-400);
         w_u16(object + 28, 0);

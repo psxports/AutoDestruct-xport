@@ -1,3 +1,6 @@
+#include "scene_models.h"
+#include "scene_memory.h"
+#include "controller.h"
 #include "psx.h"
 #include "native_data_cd.h"
 #include "draft_adapters.h"
@@ -5,13 +8,7 @@
 #include <stdlib.h>
 #include "game_scene.h"
 
-void native_input_publish_basic_pad(void);
 void native_sdk_stream_stop(void);
-uint32 sub_80069A70(uint32 destination, uint32 limit);
-uint32 sub_80069A98(void);
-uint32 sub_80069AD4(uint32 size, GameSceneCallContext *context);
-uint32 sub_80069BC0(uint32 index);
-uint32 sub_80069B84(uint32 index, GameSceneCallContext *context);
 void sub_800861E4(uint32 mode);
 void sub_80086214(void);
 void sub_80085BFC(uint32 mode, GameMainCallContext *context);
@@ -36,94 +33,11 @@ uint32 sub_80042290(uint32 stream, GameGeometryCallContext *context);
 uint32 sub_80086530(uint32 buffer, uint32 mode);
 uint32 sub_800865AC(uint32 buffer, uint32 length);
 uint32 sub_80042424(uint32 stream, uint32 mode);
-sint32 sub_8003893C(GameMainCallContext *context);
 uint32 sub_80086668(uint32 mode);
 void sub_8007D230(GameMainCallContext *context);
 uint32 sub_8007B5CC(uint32 command, uint32 argument, uint32 result);
 void sub_800796DC(GameMainCallContext *context);
 void sub_80079C20(GameMainCallContext *context);
-
-uint32 sub_80069A70(uint32 destination, uint32 limit)
-{
-    FUNCTION_MARKER(0x80069A70u, "1.EXE");
-    while (destination < limit)
-    {
-        w_u32(destination, 0u);
-        destination += 4u;
-    }
-    return 0u;
-}
-
-uint32 sub_80069A98(void)
-{
-    uint32 value;
-    uint32 remainder;
-    FUNCTION_MARKER(0x80069A98u, "1.EXE");
-    value = r_u32(0x800A63E0u);
-    if (value != 0u)
-        return value;
-    value = r_u32(0x8009242Cu);
-    remainder = value & 3u;
-    w_u32(0x800A63E0u, value);
-    value += 4u;
-    if (remainder != 0u)
-    {
-        value -= remainder;
-        w_u32(0x800A63E0u, value);
-    }
-    return value;
-}
-
-uint32 sub_80069AD4(uint32 size, GameSceneCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 base;
-    uint32 limit;
-    uint32 remainder;
-    uint32 result = 0u;
-    FUNCTION_MARKER(0x80069AD4u, "1.EXE");
-    w_u32(frame + 0x10u, context->caller_s0);
-    w_u32(frame + 0x14u, context->return_address);
-    sub_80069A98();
-    base = r_u32(0x800A63E0u);
-    limit = size + base;
-    if (limit <= 0x80200000u)
-    {
-        remainder = limit & 3u;
-        if (remainder != 0u)
-            limit = limit + 4u - remainder;
-        w_u32(0x800A63E0u, limit);
-        sub_80069A70(base, limit);
-        result = base;
-    }
-    context->return_address = r_u32(frame + 0x14u);
-    context->caller_s0 = r_u32(frame + 0x10u);
-    return result;
-}
-
-uint32 sub_80069BC0(uint32 index)
-{
-    uint32 value;
-    FUNCTION_MARKER(0x80069BC0u, "1.EXE");
-    value = r_u32(0x800A7498u + (index << 2u));
-    w_u32(0x800A63E0u, value);
-    return value;
-}
-
-uint32 sub_80069B84(uint32 index, GameSceneCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 value;
-    FUNCTION_MARKER(0x80069B84u, "1.EXE");
-    w_u32(frame + 0x10u, context->caller_s0);
-    w_u32(frame + 0x14u, context->return_address);
-    sub_80069A98();
-    value = r_u32(0x800A63E0u);
-    w_u32(0x800A7498u + (index << 2u), value);
-    context->return_address = r_u32(frame + 0x14u);
-    context->caller_s0 = r_u32(frame + 0x10u);
-    return value;
-}
 
 void sub_800861E4(uint32 mode)
 {
@@ -343,13 +257,11 @@ uint32 sub_80041E24(uint32 filename, uint32 mode, GameGeometryCallContext *conte
 
 #include "game_scene.h"
 
-uint32 sub_80069B38(uint32 size, GameSceneCallContext *context);
 uint32 sub_8005A484(uint32 length, uint32 destination, uint32 mode, GameSceneCallContext *context);
 uint32 sub_8005A040(GameGeometryCallContext *context);
 uint32 sub_8005A3E4(uint32 filename, uint32 destination, GameGeometryCallContext *context);
 uint32 sub_8003BEA8(uint32 filename, GameGeometryCallContext *context);
 void sub_8007E9B0(uint32 first, uint32 second, uint32 third);
-sint32 sub_8003893C(GameMainCallContext *context);
 void sub_8007D230(GameMainCallContext *context);
 uint32 sub_80042424(uint32 stream, uint32 entry_sp);
 uint32 sub_800424BC(uint32 file, GameGeometryCallContext *context);
@@ -358,10 +270,6 @@ uint32 sub_80042318(uint32 stream, GameGeometryCallContext *context);
 uint32 sub_80042290(uint32 stream, GameGeometryCallContext *context);
 uint32 sub_80042130(GameSceneCallContext *context);
 uint32 sub_8003BEFC(GameGeometryCallContext *context);
-sint32 sub_800380C8(GameMainCallContext *context);
-void native_input_publish_basic_pad(void);
-uint32 sub_80069A70(uint32 destination, uint32 limit);
-uint32 sub_80069A98(void);
 uint32 sub_8005A4D8(uint32 filename, GameSceneCallContext *context);
 uint32 sub_8007D3F0(uint32 destination, uint32 filename);
 uint32 sub_8007B368(uint32 command, uint32 argument, uint32 result);
@@ -388,28 +296,6 @@ uint32 sub_80086B58(uint32 data, uint32 buffer);
 uint32 sub_8007EC14(uint32 data);
 uint32 sub_8007DE14(void);
 uint32 sub_80080230(uint32 rectangle, uint32 buffer);
-
-uint32 sub_80069B38(uint32 size, GameSceneCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 base;
-    uint32 limit;
-    uint32 result = 0u;
-    FUNCTION_MARKER(0x80069B38u, "1.EXE");
-    w_u32(frame + 0x10u, context->caller_s0);
-    w_u32(frame + 0x14u, context->return_address);
-    sub_80069A98();
-    base = r_u32(0x800A63E0u);
-    limit = size + base;
-    if (limit <= 0x80200000u)
-    {
-        sub_80069A70(base, limit);
-        result = r_u32(0x800A63E0u);
-    }
-    context->return_address = r_u32(frame + 0x14u);
-    context->caller_s0 = r_u32(frame + 0x10u);
-    return result;
-}
 
 uint32 sub_8005A484(uint32 length, uint32 destination, uint32 mode, GameSceneCallContext *context)
 {
@@ -486,9 +372,7 @@ uint32 sub_8003BEA8(uint32 filename, GameGeometryCallContext *context)
     child.return_address = 0x8003BEBCu;
     child.caller_s0 = filename;
     size = sub_8005A4D8(filename, &child);
-    child.return_address = 0x8003BEC4u;
-    destination = sub_80069B38(size, &child);
-    w_u32(0x800A62F4u, destination);
+    destination = clear_scene_workspace(size);
     load.stack_pointer = frame;
     load.return_address = 0x8003BED8u;
     load.caller_s0 = child.caller_s0;
@@ -496,7 +380,7 @@ uint32 sub_8003BEA8(uint32 filename, GameGeometryCallContext *context)
     context->caller_s1 = load.caller_s1;
     context->caller_s2 = load.caller_s2;
     load.return_address = 0x8003BEE8u;
-    result = sub_8003BE08(r_u32(0x800A62F4u), &load);
+    result = sub_8003BE08(destination, &load);
     context->caller_s1 = load.caller_s1;
     context->caller_s2 = load.caller_s2;
     context->return_address = r_u32(frame + 0x14u);
@@ -510,21 +394,6 @@ void sub_8007E9B0(uint32 first, uint32 second, uint32 third)
     w_u32(0x800C15D8u, first);
     w_u32(0x800B68B0u, second);
     w_u32(0x800C15D4u, third);
-}
-
-sint32 sub_8003893C(GameMainCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 result;
-    GameMainCallContext child = *context;
-    FUNCTION_MARKER(0x8003893Cu, "1.EXE");
-    w_u32(frame + 0x10u, context->return_address);
-    child.stack_pointer = frame;
-    child.return_address = 0x8003894Cu;
-    result = sub_800380C8(&child);
-    context->caller_s0 = child.caller_s0;
-    context->return_address = r_u32(frame + 0x10u);
-    return (sint32)(sint16)(uint16)result;
 }
 
 void sub_8007D230(GameMainCallContext *context)
@@ -815,185 +684,5 @@ uint32 sub_8003BEFC(GameGeometryCallContext *context)
     context->caller_s1 = child.caller_s1;
     context->caller_s2 = child.caller_s2;
     context->return_address = r_u32(frame + 0x10u);
-    return result;
-}
-
-sint32 sub_800380C8(GameMainCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 offset = 0u;
-    uint32 type = 0u;
-    uint32 raw;
-    uint32 buttons = 0u;
-    uint32 high = 0u;
-    uint32 copy;
-    uint32 a;
-    uint32 b;
-    uint32 c;
-    uint32 d;
-    uint32 callback_ra = 0x80038924u;
-    sint32 center;
-    sint32 tolerance;
-    sint32 value;
-    sint32 adjusted;
-    sint32 result = 0;
-    GameMainCallContext child = *context;
-    FUNCTION_MARKER(0x800380C8u, "1.EXE");
-    native_input_publish_basic_pad();
-    w_u16(0x800A5C70u, 0xFFFFu);
-    raw = r_u8(0x800A9984u);
-    w_u32(frame + 0x14u, context->return_address);
-    w_u32(frame + 0x10u, context->caller_s0);
-    if (raw != 0u)
-        goto copy_default;
-    raw = r_u8(0x800A9985u);
-    w_u8(0x800A6D48u, raw);
-    offset = (raw == 0x80u) << 1u;
-    type = r_u8(0x800A9985u + offset);
-    if (type == 0x41u)
-    {
-        w_u8(0x800A6D30u, 0u);
-        w_u8(0x800A6D34u, 0u);
-        w_u8(0x800A6D38u, 0u);
-        w_u16(0x800A5C70u, 0u);
-        callback_ra = 0x80038214u;
-        goto copy_digital;
-    }
-    if (type == 0x23u)
-    {
-        center = (sint32)r_u32(0x800A5C7Cu);
-        tolerance = (sint32)r_u32(0x800A5C74u);
-        value = r_u8(0x800A9988u + offset);
-        if ((sint32)((uint32)center + (uint32)tolerance) >= value && value >= (sint32)((uint32)center - (uint32)tolerance))
-            w_u8(0x800A6D30u, r_u8(0x800A5C7Cu));
-        else
-        {
-            adjusted = (sint32)((uint32)value + 128u - (uint32)center);
-            if (adjusted < 0)
-                adjusted = 0;
-            if (adjusted >= 256)
-                adjusted = 255;
-            w_u8(0x800A6D30u, adjusted);
-        }
-        raw = r_u16(0x800A5C98u);
-        if (raw == 64u)
-            w_u8(0x800A6D34u, r_u8(0x800A9989u + offset));
-        else if (raw == 128u)
-            w_u8(0x800A6D34u, r_u8(0x800A998Au + offset));
-        else if (raw == 4u)
-            w_u8(0x800A6D34u, r_u8(0x800A998Bu + offset));
-        raw = r_u16(0x800A5C9Au);
-        if (raw == 64u)
-            w_u8(0x800A6D38u, r_u8(0x800A9989u + offset));
-        else if (raw == 128u)
-            w_u8(0x800A6D38u, r_u8(0x800A998Au + offset));
-        else if (raw == 4u)
-            w_u8(0x800A6D38u, r_u8(0x800A998Bu + offset));
-        value = r_u8(0x800A998Bu + offset);
-        if ((sint32)r_u32(0x800A5C74u) < value)
-            w_u8(0x800A9987u + offset, r_u8(0x800A9987u + offset) ^ 4u);
-        value = r_u8(0x800A9989u + offset);
-        if ((sint32)r_u32(0x800A5C74u) < value)
-            w_u8(0x800A9987u + offset, r_u8(0x800A9987u + offset) ^ 64u);
-        value = r_u8(0x800A998Au + offset);
-        if ((sint32)r_u32(0x800A5C74u) < value)
-            w_u8(0x800A9987u + offset, r_u8(0x800A9987u + offset) ^ 128u);
-        w_u16(0x800A5C70u, 2u);
-        goto copy_twist;
-    }
-    if (type != 0x53u && type != 0x73u)
-        goto copy_default;
-    tolerance = (sint32)r_u32(0x800A5C80u);
-    value = r_u8(0x800A998Bu + offset);
-    if ((sint32)((uint32)tolerance + 128u) >= value && value >= (sint32)(128u - (uint32)tolerance))
-        w_u8(0x800A6D3Cu, 128u);
-    else
-        w_u8(0x800A6D3Cu, value);
-    center = (sint32)r_u32(0x800A5C88u);
-    tolerance = (sint32)r_u32(0x800A5C80u);
-    value = r_u8(0x800A998Au + offset);
-    if ((sint32)((uint32)center + (uint32)tolerance) >= value && value >= (sint32)((uint32)center - (uint32)tolerance))
-        w_u8(0x800A6D40u, r_u8(0x800A5C88u));
-    else
-    {
-        w_u8(0x800A6D44u, value);
-        adjusted = (sint32)((uint32)value + 128u - (uint32)center);
-        if (adjusted < 0)
-            adjusted = 0;
-        if (adjusted >= 256)
-            adjusted = 255;
-        w_u8(0x800A6D40u, adjusted);
-    }
-    w_u16(0x800A5C70u, 3u);
-    high = r_u8(0x800A9986u + offset) << 8u;
-    if (r_u8(0x800A9985u + offset) != 0x53u)
-        goto copy_analog;
-    raw = r_u8(0x800A9987u + offset);
-    if (raw & 1u)
-        buttons |= 1u;
-    if (raw & 2u)
-        buttons |= 4u;
-    if (raw & 4u)
-        buttons |= 128u;
-    if (raw & 8u)
-        buttons |= 16u;
-    if (raw & 16u)
-        buttons |= 8u;
-    if (raw & 32u)
-        buttons |= 32u;
-    if (raw & 64u)
-        buttons |= 64u;
-    if (raw & 128u)
-        buttons |= 2u;
-    callback_ra = 0x80038774u;
-    goto copy_all;
-copy_digital:
-copy_twist:
-copy_analog:
-copy_default:
-copy_all:
-    for (copy = 0u; copy != 32u; copy += 16u)
-    {
-        a = r_u32(0x800A9984u + copy);
-        b = r_u32(0x800A9988u + copy);
-        c = r_u32(0x800A998Cu + copy);
-        d = r_u32(0x800A9990u + copy);
-        w_u32(0x800A7BB0u + copy, a);
-        w_u32(0x800A7BB4u + copy, b);
-        w_u32(0x800A7BB8u + copy, c);
-        w_u32(0x800A7BBCu + copy, d);
-    }
-    a = r_u8(0x800A99A4u);
-    b = r_u8(0x800A99A5u);
-    w_u8(0x800A7BD0u, a);
-    w_u8(0x800A7BD1u, b);
-    if (type == 0x23u)
-    {
-        w_u8(0x800A6D44u, r_u8(0x800A9988u + offset));
-        result = (sint16)(((r_u8(0x800A9986u + offset) << 8u) + r_u8(0x800A9987u + offset)) ^ 0xFFFFu);
-        goto done;
-    }
-    if (type == 0x73u)
-    {
-        result = (sint16)((high + r_u8(0x800A9987u + offset)) ^ 0xFFFFu);
-        goto done;
-    }
-    if (type == 0x41u)
-        result = (sint16)(((r_u8(0x800A9986u + offset) << 8u) + r_u8(0x800A9987u + offset)) ^ 0xFFFFu);
-    else if (type == 0x53u)
-        result = (sint16)((high + buttons) ^ 0xFFFFu);
-    else
-        goto call_default;
-    child.caller_s0 = (uint32)(uint16)result;
-    goto call_boundary;
-call_default:
-    result = 0;
-call_boundary:
-    child.stack_pointer = frame;
-    child.return_address = callback_ra;
-    sub_80079C20(&child);
-done:
-    context->return_address = r_u32(frame + 0x14u);
-    context->caller_s0 = r_u32(frame + 0x10u);
     return result;
 }

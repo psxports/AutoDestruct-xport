@@ -1,31 +1,13 @@
+#include <stdlib.h>
+#include "scene_actors.h"
+#include "model_render.h"
 #include "draft_signatures.h"
-
-static void draft_round1_load_vertex(uint32 vertices, uint32 index, uint32 slot)
-{
-    xport_gte_write_data(2u * slot, r_u32(vertices + 8u * index));
-    xport_gte_write_data(2u * slot + 1u, r_u32(vertices + 8u * index + 4u));
-}
 
 static void draft_round1_screens(uint32 destination, uint32 stride)
 {
     w_u32(destination, xport_gte_read_data(12u));
     w_u32(destination + stride, xport_gte_read_data(13u));
     w_u32(destination + 2u * stride, xport_gte_read_data(14u));
-}
-
-static int draft_round1_visible(uint32 screens, uint32 count)
-{
-    uint32 i;
-    int left = 0, right = 0, top = 0, bottom = 0;
-    for (i = 0; i < count; ++i)
-    {
-        int32 x = (int16)r_u16(screens + 4u * i), y = (int16)r_u16(screens + 4u * i + 2u);
-        left |= x < 320;
-        right |= x > 0;
-        top |= y < 240;
-        bottom |= y > 0;
-    }
-    return left && right && top && bottom;
 }
 
 static void draft_round1_link(uint32 packet, uint32 ordering, uint32 depth, uint32 bias, uint32 tag)
@@ -36,27 +18,6 @@ static void draft_round1_link(uint32 packet, uint32 ordering, uint32 depth, uint
     w_u32(packet + 4u, xport_gte_read_data(22u));
 }
 
-static void draft_round1_midpoints(uint32 vertices, uint32 uv, const uint32 *indices, const uint32 *pairs, uint32 count)
-{
-    uint32 component, i;
-    for (component = 0; component < 3u; ++component)
-    {
-        int32 values[4];
-        for (i = 0; i < count; ++i)
-            values[i] = (int16)r_u16(vertices + 8u * indices[i] + 2u * component);
-        for (i = 0; i < (count == 4u ? 5u : 3u); ++i)
-            w_u16(vertices + 8u * (9u + i) + 2u * component, (uint16)((values[pairs[2u * i]] + values[pairs[2u * i + 1u]]) >> 1));
-    }
-    for (component = 0; component < 2u; ++component)
-    {
-        uint32 values[4];
-        for (i = 0; i < count; ++i)
-            values[i] = r_u8(uv + 4u * indices[i] + component);
-        for (i = 0; i < (count == 4u ? 5u : 3u); ++i)
-            w_u8(uv + 4u * (9u + i) + component, (uint8)((values[pairs[2u * i]] + values[pairs[2u * i + 1u]]) >> 1));
-    }
-}
-
 static void draft_round1_tag(uint32 packet, uint32 ordering, uint32 depth, uint32 bias, uint32 tag)
 {
     uint32 entry = ordering + 4u * bias + 4u * (depth >> 3);
@@ -64,231 +25,251 @@ static void draft_round1_tag(uint32 packet, uint32 ordering, uint32 depth, uint3
     w_u32(entry, (r_u32(entry) & 0xFF000000u) | (packet & 0xFFFFFFu));
 }
 
-/* FUNCTION_MARKER: sub_8001B3B4 */
-uint32 sub_8001B3B4(uint32 a1, uint32 a2, uint32 a3, uint32 a4, uint32 a5, uint32 a6, uint32 a7, uint32 a8)
+uint32 draw_actor_gouraud_textured_triangles(uint32 output, const MODEL_RENDER *render, const uint32 *records, uint32 primitive_count, const uint32 **next_source)
 {
-    uint32 native_stack_mark = draft_scratch_mark();
+    MODEL_VERTICES vertex_base = render->vertices;
+    uint32 ordering_table = render->ordering;
+    uint32 depth_bias = render->depth_bias;
+    FUNCTION_MARKER(0x8001B3B4u, "1.EXE");
 
     xport_gte_write_data(6u, 0x34808080u);
-    while (a7)
+    while (primitive_count)
     {
+        const SHADED_TEXTURED_TRIANGLE *face = (const SHADED_TEXTURED_TRIANGLE *)records;
+        records += 7;
         uint32 i, depth;
         for (i = 0u; i < 3u; ++i)
-            draft_round1_load_vertex(a2, r_u16(a3 + 18u + 4u * i), i);
-        draft_gte_command_adapter(0x280030u);
+        {
+            load_model_vertex(model_vertex(vertex_base, face->corner[i].point), i);
+        }
+        xport_gte_execute(0x280030u);
         for (i = 0u; i < 3u; ++i)
-            draft_round1_load_vertex(a2, r_u16(a3 + 16u + 4u * i), i);
-        draft_gte_command_adapter(0x158002Du);
-        --a7;
+        {
+            load_model_vertex(model_vertex(vertex_base, face->corner[i].normal), i);
+        }
+        xport_gte_execute(0x158002Du);
+        --primitive_count;
         depth = xport_gte_read_data(7u);
         if (depth)
         {
-            draft_gte_command_adapter(0x1400006u);
-            if ((int32)xport_gte_read_data(24u) >= 0)
+            xport_gte_execute(0x1400006u);
+            if ((sint32)xport_gte_read_data(24u) >= 0)
             {
-                draft_round1_screens(a1 + 8u, 12u);
-                w_u32(a1 + 36u, r_u32(a3 + 12u));
-                draft_gte_command_adapter(0xF80416u);
-                draft_round1_tag(a1, a4, depth, a6, 0x09000000u);
-                w_u32(a1 + 12u, r_u32(a3 + 4u));
-                w_u32(a1 + 24u, r_u32(a3 + 8u));
-                w_u32(a1 + 4u, xport_gte_read_data(20u));
-                w_u32(a1 + 16u, xport_gte_read_data(21u));
-                w_u32(a1 + 28u, xport_gte_read_data(22u));
-                a1 += 40u;
+                draft_round1_screens(output + 8u, 12u);
+                w_u32(output + 36u, face->uv[2]);
+                xport_gte_execute(0xF80416u);
+                draft_round1_tag(output, ordering_table, depth, depth_bias, 0x09000000u);
+                w_u32(output + 12u, face->uv[0]);
+                w_u32(output + 24u, face->uv[1]);
+                w_u32(output + 4u, xport_gte_read_data(20u));
+                w_u32(output + 16u, xport_gte_read_data(21u));
+                w_u32(output + 28u, xport_gte_read_data(22u));
+                output += 40u;
             }
         }
-        a3 += 28u;
     }
-    w_u32(a8, a3);
-    return draft_scratch_result(native_stack_mark, (uint64)(a1));
-
-    draft_scratch_release(native_stack_mark);
+    *next_source = records;
+    return output;
 }
 
-/* FUNCTION_MARKER: sub_8001B560 */
-uint32 sub_8001B560(uint32 a1, uint32 a2, uint32 a3, uint32 a4, uint32 a5, uint32 a6, uint32 a7, uint32 a8)
+uint32 draw_actor_gouraud_textured_quads(uint32 output, const MODEL_RENDER *render, const uint32 *records, uint32 primitive_count, const uint32 **next_source)
 {
-    uint32 native_stack_mark = draft_scratch_mark();
+    MODEL_VERTICES vertex_base = render->vertices;
+    uint32 ordering_table = render->ordering;
+    uint32 depth_bias = render->depth_bias;
+    FUNCTION_MARKER(0x8001B560u, "1.EXE");
 
     xport_gte_write_data(6u, 0x3C808080u);
-    while (a7)
+    while (primitive_count)
     {
+        const SHADED_TEXTURED_QUAD *face = (const SHADED_TEXTURED_QUAD *)records;
+        records += 9;
         uint32 i, depth;
         for (i = 0u; i < 3u; ++i)
-            draft_round1_load_vertex(a2, r_u16(a3 + 22u + 4u * i), i);
-        draft_gte_command_adapter(0x280030u);
-        draft_round1_load_vertex(a2, r_u16(a3 + 34u), 0u);
-        draft_gte_command_adapter(0x158002Du);
-        --a7;
+        {
+            load_model_vertex(model_vertex(vertex_base, face->corner[i].point), i);
+        }
+        xport_gte_execute(0x280030u);
+        load_model_vertex(model_vertex(vertex_base, face->corner[3].point), 0u);
+        xport_gte_execute(0x158002Du);
+        --primitive_count;
         depth = xport_gte_read_data(7u);
         if (depth)
         {
-            draft_gte_command_adapter(0x1400006u);
-            if ((int32)xport_gte_read_data(24u) >= 0)
+            xport_gte_execute(0x1400006u);
+            if ((sint32)xport_gte_read_data(24u) >= 0)
             {
-                draft_round1_screens(a1 + 8u, 12u);
-                draft_gte_command_adapter(0x180001u);
+                draft_round1_screens(output + 8u, 12u);
+                xport_gte_execute(0x180001u);
                 for (i = 0u; i < 3u; ++i)
-                    draft_round1_load_vertex(a2, r_u16(a3 + 20u + 4u * i), i);
-                w_u32(a1 + 44u, xport_gte_read_data(14u));
-                w_u32(a1 + 48u, r_u32(a3 + 16u));
-                draft_gte_command_adapter(0xF80416u);
-                w_u32(a1 + 12u, r_u32(a3 + 4u));
-                w_u32(a1 + 24u, r_u32(a3 + 8u));
-                w_u32(a1 + 36u, r_u32(a3 + 12u));
-                w_u32(a1 + 4u, xport_gte_read_data(20u));
-                w_u32(a1 + 16u, xport_gte_read_data(21u));
-                w_u32(a1 + 28u, xport_gte_read_data(22u));
-                draft_round1_load_vertex(a2, r_u16(a3 + 32u), 0u);
-                draft_gte_command_adapter(0xE80413u);
-                draft_round1_tag(a1, a4, depth, a6, 0x0C000000u);
-                w_u32(a1 + 40u, xport_gte_read_data(22u));
-                a1 += 52u;
+                {
+                    load_model_vertex(model_vertex(vertex_base, face->corner[i].normal), i);
+                }
+                w_u32(output + 44u, xport_gte_read_data(14u));
+                w_u32(output + 48u, face->uv[3]);
+                xport_gte_execute(0xF80416u);
+                w_u32(output + 12u, face->uv[0]);
+                w_u32(output + 24u, face->uv[1]);
+                w_u32(output + 36u, face->uv[2]);
+                w_u32(output + 4u, xport_gte_read_data(20u));
+                w_u32(output + 16u, xport_gte_read_data(21u));
+                w_u32(output + 28u, xport_gte_read_data(22u));
+                load_model_vertex(model_vertex(vertex_base, face->corner[3].normal), 0u);
+                xport_gte_execute(0xE80413u);
+                draft_round1_tag(output, ordering_table, depth, depth_bias, 0x0C000000u);
+                w_u32(output + 40u, xport_gte_read_data(22u));
+                output += 52u;
             }
         }
-        a3 += 36u;
     }
-    w_u32(a8, a3);
-    return draft_scratch_result(native_stack_mark, (uint64)(a1));
-
-    draft_scratch_release(native_stack_mark);
+    *next_source = records;
+    return output;
 }
 
-/* FUNCTION_MARKER: sub_8001BB70 */
-uint32 sub_8001BB70(uint32 a1, uint32 a2, uint32 a3, uint32 a4, uint32 a5, uint32 a6, uint32 a7, uint32 a8)
+uint32 draw_rotated_gouraud_triangles(uint32 output, const MODEL_RENDER *render, const uint32 *records, uint32 primitive_count, const uint32 **next_source)
 {
-    uint32 native_stack_mark = draft_scratch_mark();
+    MODEL_VERTICES vertex_base = render->vertices;
+    uint32 ordering_table = render->ordering;
+    uint32 depth_bias = render->depth_bias;
+    MODEL_ATTRIBUTE uv_grid[14] = {0};
+    FUNCTION_MARKER(0x8001BB70u, "1.EXE");
 
     uint32 saved[8], i;
     xport_gte_write_data(6u, 0x34808080u);
     for (i = 0u; i < 8u; ++i)
-        saved[i] = draft_gte_control_adapter(i);
-    while (a7)
     {
-        uint32 depth, matrix, first_ir, second_ir, third_ir;
+        saved[i] = draft_gte_control_adapter(i);
+    }
+    while (primitive_count)
+    {
+        const SHADED_TEXTURED_TRIANGLE *face = (const SHADED_TEXTURED_TRIANGLE *)records;
+        records += 7;
+        uint32 depth, first_ir, second_ir, third_ir;
         for (i = 0u; i < 3u; ++i)
-            draft_round1_load_vertex(a2, r_u16(a3 + 18u + 4u * i), i);
-        draft_gte_command_adapter(0x280030u);
+        {
+            load_model_vertex(model_vertex(vertex_base, face->corner[i].point), i);
+        }
+        xport_gte_execute(0x280030u);
         for (i = 0u; i < 3u; ++i)
-            draft_round1_load_vertex(a2, r_u16(a3 + 16u + 4u * i), i);
-        --a7;
-        draft_gte_command_adapter(0x158002Du);
+        {
+            load_model_vertex(model_vertex(vertex_base, face->corner[i].normal), i);
+        }
+        --primitive_count;
+        xport_gte_execute(0x158002Du);
         depth = xport_gte_read_data(7u);
         if (depth)
         {
-            draft_gte_command_adapter(0x1400006u);
-            if ((int32)xport_gte_read_data(24u) >= 0)
+            xport_gte_execute(0x1400006u);
+            if ((sint32)xport_gte_read_data(24u) >= 0)
             {
-                draft_round1_screens(a1 + 8u, 12u);
-                matrix = r_u32(0x800A84B0u);
-                for (i = 0u; i < 5u; ++i)
-                    xport_gte_write_control(i, r_u32(matrix + 4u * i));
-                draft_gte_command_adapter(0x486012u);
-                w_u32(a5, r_u16(a3 + 4u));
-                w_u32(a5 + 4u, r_u16(a3 + 8u));
+                draft_round1_screens(output + 8u, 12u);
+                XASSERT(scene_actors.lit.draw);
+                if (!scene_actors.lit.draw)
+                    abort();
+                load_rotation(&scene_actors.lit.draw->rotation);
+                xport_gte_execute(0x486012u);
+                uv_grid[0].word = (uint16)face->uv[0];
+                uv_grid[1].word = (uint16)face->uv[1];
                 first_ir = xport_gte_read_data(9u);
                 (void)xport_gte_read_data(10u);
                 (void)xport_gte_read_data(11u);
-                draft_gte_command_adapter(0x48E012u);
-                w_u8(a5, (uint8)(((int16)first_ir >> 6) + 64));
-                w_u32(a5 + 8u, r_u32(a3 + 12u));
+                xport_gte_execute(0x48E012u);
+                uv_grid[0].channel[0] = (uint8)(((sint16)first_ir >> 6) + 64);
+                uv_grid[2].word = face->uv[2];
                 second_ir = xport_gte_read_data(9u);
                 (void)xport_gte_read_data(10u);
                 (void)xport_gte_read_data(11u);
-                draft_gte_command_adapter(0x496012u);
-                w_u8(a5 + 4u, (uint8)(((int16)second_ir >> 6) + 64));
+                xport_gte_execute(0x496012u);
+                uv_grid[1].channel[0] = (uint8)(((sint16)second_ir >> 6) + 64);
                 third_ir = xport_gte_read_data(9u);
                 (void)xport_gte_read_data(10u);
                 (void)xport_gte_read_data(11u);
                 for (i = 0u; i < 5u; ++i)
+                {
                     xport_gte_write_control(i, saved[i]);
-                w_u8(a5 + 8u, (uint8)(((int16)third_ir >> 6) + 64));
-                draft_gte_command_adapter(0xF80416u);
-                w_u32(a1 + 12u, (r_u32(a3 + 4u) & 0xFFFF0000u) | r_u32(a5));
-                w_u32(a1 + 24u, (r_u32(a3 + 8u) & 0xFFFF0000u) | r_u32(a5 + 4u));
-                w_u32(a1 + 36u, r_u32(a5 + 8u));
-                draft_round1_tag(a1, a4, depth, a6, 0x09000000u);
-                w_u32(a1 + 4u, xport_gte_read_data(20u));
-                w_u32(a1 + 16u, xport_gte_read_data(21u));
-                w_u32(a1 + 28u, xport_gte_read_data(22u));
-                a1 += 40u;
+                }
+                uv_grid[2].channel[0] = (uint8)(((sint16)third_ir >> 6) + 64);
+                xport_gte_execute(0xF80416u);
+                w_u32(output + 12u, (face->uv[0] & 0xFFFF0000u) | uv_grid[0].word);
+                w_u32(output + 24u, (face->uv[1] & 0xFFFF0000u) | uv_grid[1].word);
+                w_u32(output + 36u, uv_grid[2].word);
+                draft_round1_tag(output, ordering_table, depth, depth_bias, 0x09000000u);
+                w_u32(output + 4u, xport_gte_read_data(20u));
+                w_u32(output + 16u, xport_gte_read_data(21u));
+                w_u32(output + 28u, xport_gte_read_data(22u));
+                output += 40u;
             }
         }
-        a3 += 28u;
     }
-    w_u32(a8, a3);
-    return draft_scratch_result(native_stack_mark, (uint64)(a1));
-
-    draft_scratch_release(native_stack_mark);
+    *next_source = records;
+    return output;
 }
 
-/* FUNCTION_MARKER: sub_8001CB7C */
-uint32 sub_8001CB7C(uint32 a1, uint32 a2, uint32 a3, uint32 a4, uint32 a5, uint32 a6, uint32 a7, uint32 a8, uint32 a9, uint32 a10)
+uint32 subdivide_clipped_quad(uint32 packet, uint32 ordering_table, MODEL_ATTRIBUTE *uv, MODEL_VERTEX *grid, uint32 clut, uint32 texture_page, uint32 depth_bias)
 {
-    uint32 native_stack_mark = draft_scratch_mark();
+    uint32 corners[4];
+    FUNCTION_MARKER(0x8001CB7Cu, "1.EXE");
 
     uint32 index = 0u;
     do
     {
         uint32 depth, indices[4] = {index, index + 1u, index + 3u, index + 4u};
-        int32 flag, area;
-        draft_round1_load_vertex(a7, indices[0], 0u);
-        draft_round1_load_vertex(a7, indices[1], 1u);
-        draft_round1_load_vertex(a7, indices[2], 2u);
-        draft_gte_command_adapter(0x280030u);
-        draft_round1_load_vertex(a7, indices[3], 0u);
-        flag = (int32)draft_gte_control_adapter(31u);
-        draft_gte_command_adapter(0x1400006u);
-        area = (int32)xport_gte_read_data(24u);
+        sint32 flag, area;
+        load_model_vertex(grid + indices[0], 0u);
+        load_model_vertex(grid + indices[1], 1u);
+        load_model_vertex(grid + indices[2], 2u);
+        xport_gte_execute(0x280030u);
+        load_model_vertex(grid + indices[3], 0u);
+        flag = (sint32)draft_gte_control_adapter(31u);
+        xport_gte_execute(0x1400006u);
+        area = (sint32)xport_gte_read_data(24u);
         if (flag >= 0 && (uint32)area < 1024)
         {
-            draft_round1_screens(a2 + 8u, 8u);
-            draft_gte_command_adapter(0x180001u);
-            w_u32(a2 + 12u, a8 | r_u32(a6 + 4u * indices[0]));
-            w_u32(a2 + 20u, a9 | r_u32(a6 + 4u * indices[1]));
-            w_u32(a2 + 28u, r_u32(a6 + 4u * indices[2]));
-            draft_gte_command_adapter(0x168002Eu);
-            w_u32(a2 + 36u, r_u32(a6 + 4u * indices[3]));
-            w_u32(a2 + 32u, xport_gte_read_data(14u));
+            draft_round1_screens(packet + 8u, 8u);
+            xport_gte_execute(0x180001u);
+            w_u32(packet + 12u, clut | uv[indices[0]].word);
+            w_u32(packet + 20u, texture_page | uv[indices[1]].word);
+            w_u32(packet + 28u, uv[indices[2]].word);
+            xport_gte_execute(0x168002Eu);
+            w_u32(packet + 36u, uv[indices[3]].word);
+            w_u32(packet + 32u, xport_gte_read_data(14u));
             depth = xport_gte_read_data(7u);
-            draft_round1_link(a2, a5, depth, a10, 0x09000000u);
-            a2 += 40u;
+            draft_round1_link(packet, ordering_table, depth, depth_bias, 0x09000000u);
+            packet += 40u;
         }
         else
         {
-            draft_round1_screens(a1, 4u);
-            draft_round1_load_vertex(a7, indices[3], 0u);
-            draft_gte_command_adapter(0x180001u);
-            w_u32(a1 + 12u, xport_gte_read_data(14u));
-            if (draft_round1_visible(a1, 4u))
+            read_projected_triangle(corners);
+            load_model_vertex(grid + indices[3], 0u);
+            xport_gte_execute(0x180001u);
+            corners[3] = xport_gte_read_data(14u);
+            if (projected_visible(corners, 4u))
             {
-                const uint32 pairs[10] = {0u, 1u, 0u, 2u, 1u, 2u, 1u, 3u, 3u, 2u};
                 uint32 inner = 4u, i0 = index, i1 = 9u, i2 = 10u, i3 = 11u;
-                draft_round1_midpoints(a7, a6, indices, pairs, 4u);
+                split_quad_edges(grid, uv, 0, index);
                 do
                 {
-                    draft_round1_load_vertex(a7, i0, 0u);
-                    draft_round1_load_vertex(a7, i1, 1u);
-                    draft_round1_load_vertex(a7, i2, 2u);
-                    draft_gte_command_adapter(0x280030u);
-                    draft_round1_load_vertex(a7, i3, 0u);
-                    draft_gte_command_adapter(0x1400006u);
-                    if ((int32)xport_gte_read_data(24u) >= 0)
+                    load_model_vertex(grid + i0, 0u);
+                    load_model_vertex(grid + i1, 1u);
+                    load_model_vertex(grid + i2, 2u);
+                    xport_gte_execute(0x280030u);
+                    load_model_vertex(grid + i3, 0u);
+                    xport_gte_execute(0x1400006u);
+                    if ((sint32)xport_gte_read_data(24u) >= 0)
                     {
-                        draft_round1_screens(a2 + 8u, 8u);
-                        draft_gte_command_adapter(0x180001u);
-                        w_u32(a2 + 36u, r_u32(a6 + 4u * i3));
-                        draft_gte_command_adapter(0x168002Eu);
+                        draft_round1_screens(packet + 8u, 8u);
+                        xport_gte_execute(0x180001u);
+                        w_u32(packet + 36u, uv[i3].word);
+                        xport_gte_execute(0x168002Eu);
                         depth = xport_gte_read_data(7u);
                         if (depth)
                         {
-                            w_u32(a2 + 12u, a8 | r_u32(a6 + 4u * i0));
-                            w_u32(a2 + 20u, a9 | r_u32(a6 + 4u * i1));
-                            w_u32(a2 + 28u, r_u32(a6 + 4u * i2));
-                            w_u32(a2 + 32u, xport_gte_read_data(14u));
-                            draft_round1_link(a2, a5, depth, a10, 0x09000000u);
-                            a2 += 40u;
+                            w_u32(packet + 12u, clut | uv[i0].word);
+                            w_u32(packet + 20u, texture_page | uv[i1].word);
+                            w_u32(packet + 28u, uv[i2].word);
+                            w_u32(packet + 32u, xport_gte_read_data(14u));
+                            draft_round1_link(packet, ordering_table, depth, depth_bias, 0x09000000u);
+                            packet += 40u;
                         }
                     }
                     --inner;
@@ -322,7 +303,5 @@ uint32 sub_8001CB7C(uint32 a1, uint32 a2, uint32 a3, uint32 a4, uint32 a5, uint3
         if (index++ == 1u)
             index = 3u;
     } while (index < 5u);
-    return draft_scratch_result(native_stack_mark, (uint64)(a2));
-
-    draft_scratch_release(native_stack_mark);
+    return packet;
 }

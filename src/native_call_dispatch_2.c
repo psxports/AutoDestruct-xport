@@ -1,3 +1,5 @@
+#include "placement_effect.h"
+#include "game_trig.h"
 #include "native_call_dispatch.h"
 
 uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list args)
@@ -5,32 +7,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
     uint64 result;
     switch (target)
     {
-        case 0x800582D4u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 kind = (uint32)va_arg(args, uint32);
-            result = sub_800582D4(kind);
-            break;
-        }
-        case 0x80062D90u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 slot = (uint32)va_arg(args, uint32);
-            uint32 owner = (uint32)va_arg(args, uint32);
-            uint32 flag = (uint32)va_arg(args, uint32);
-            result = sub_80062D90(slot, owner, flag);
-            break;
-        }
-        case 0x80062DD0u:
-        {
-            native_dispatch_require(target, argument_count, 4u);
-            uint32 owner = (uint32)va_arg(args, uint32);
-            uint32 slot = (uint32)va_arg(args, uint32);
-            uint32 kind = (uint32)va_arg(args, uint32);
-            uint32 flag = (uint32)va_arg(args, uint32);
-            result = sub_80062DD0(owner, slot, kind, flag);
-            break;
-        }
 
         case 0x800514A0u:
         {
@@ -80,22 +56,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = sub_80051C70(object);
             break;
         }
-        case 0x8006027Cu:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 object = (uint32)va_arg(args, uint32);
-            result = sub_8006027C(object);
-            break;
-        }
-        case 0x80060154u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 object = (uint32)va_arg(args, uint32);
-            uint32 count = (uint32)va_arg(args, uint32);
-            uint32 speed = (uint32)va_arg(args, uint32);
-            result = sub_80060154(object, count, speed);
-            break;
-        }
         case 0x80053890u:
         {
             native_dispatch_require(target, argument_count, 2u);
@@ -110,33 +70,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             native_dispatch_require(target, argument_count, 1u);
             uint32 object = (uint32)va_arg(args, uint32);
             result = sub_80052284(object);
-            break;
-        }
-        case 0x80060B84u:
-        {
-            native_dispatch_require(target, argument_count, 5u);
-            uint32 owner = (uint32)va_arg(args, uint32);
-            uint32 transform = (uint32)va_arg(args, uint32);
-            uint32 kind = (uint32)va_arg(args, uint32);
-            uint32 scale = (uint32)va_arg(args, uint32);
-            uint32 count = (uint32)va_arg(args, uint32);
-            sub_80060B84(owner, transform, kind, scale, count);
-            result = 0u;
-            break;
-        }
-        case 0x80060078u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 position = (uint32)va_arg(args, uint32);
-            uint32 owner = (uint32)va_arg(args, uint32);
-            result = sub_80060078(position, owner);
-            break;
-        }
-        case 0x80063450u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 object = (uint32)va_arg(args, uint32);
-            result = sub_80063450(object);
             break;
         }
 
@@ -222,21 +155,10 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             break;
         }
         case 0x8005E2BCu:
-        case 0x800608F8u:
-        case 0x800609A4u:
         {
             native_dispatch_require(target, argument_count, 1u);
             uint32 object = (uint32)va_arg(args, uint32);
-            result = target == 0x8005E2BCu ? sub_8005E2BC(object) : target == 0x800608F8u ? sub_800608F8(object) : sub_800609A4(object);
-            break;
-        }
-        case 0x80060A60u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 effect = (uint32)va_arg(args, uint32);
-            uint32 count = (uint32)va_arg(args, uint32);
-            uint32 size = (uint32)va_arg(args, uint32);
-            result = sub_80060A60(effect, count, size);
+            result = sub_8005E2BC(object);
             break;
         }
         case 0x8004915Cu:
@@ -314,14 +236,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = (uint64)sub_8004AB4C(p0);
             break;
         }
-        case 0x8004BAA4u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8004BAA4(p0, p1);
-            break;
-        }
         case 0x8004BC94u:
         {
             native_dispatch_require(target, argument_count, 1u);
@@ -375,24 +289,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = (uint64)sub_8004D874(p0);
             break;
         }
-        case 0x8004E4F4u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8004E4F4(p0, p1);
-            break;
-        }
-        case 0x8004E53Cu:
-        {
-            native_dispatch_require(target, argument_count, 4u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8004E53C(p0, p1, p2, p3);
-            break;
-        }
         case 0x8004E6A4u:
         {
             native_dispatch_require(target, argument_count, 2u);
@@ -440,16 +336,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = (uint64)sub_8004F2F8(p0);
             break;
         }
-        case 0x8004F340u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            GameGeometryCallContext p2 = {0};
-            p2.stack_pointer = native_dispatch_stack(target, argument_count, 2u, args);
-            result = (uint64)sub_8004F340(p0, p1, &p2);
-            break;
-        }
         case 0x8004F394u:
         {
             native_dispatch_require(target, argument_count, 4u);
@@ -458,22 +344,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             uint32 p2 = (uint32)va_arg(args, uint32);
             uint32 p3 = (uint32)va_arg(args, uint32);
             result = (uint64)sub_8004F394(p0, p1, p2, p3);
-            break;
-        }
-        case 0x8004F47Cu:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            GameGeometryCallContext p2 = {0};
-            p2.stack_pointer = native_dispatch_stack(target, argument_count, 2u, args);
-            result = (uint64)sub_8004F47C(p0, p1, &p2);
-            break;
-        }
-        case 0x8004F8E4u:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            result = (uint64)sub_8004F8E4();
             break;
         }
         case 0x8004F938u:
@@ -490,14 +360,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             native_dispatch_require(target, argument_count, 0u);
             sub_800510D0();
             result = 0;
-            break;
-        }
-        case 0x800510E0u:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            GameGeometryCallContext p0 = {0};
-            p0.stack_pointer = native_dispatch_stack(target, argument_count, 0u, args);
-            result = (uint64)sub_800510E0(&p0);
             break;
         }
         case 0x80051328u:
@@ -544,70 +406,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = (uint64)sub_800540E0(p0, p1);
             break;
         }
-        case 0x80054D38u:
-        {
-            native_dispatch_require(target, argument_count, 4u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            GameSceneCallContext p4 = {0};
-            p4.stack_pointer = native_dispatch_stack(target, argument_count, 4u, args);
-            result = (uint64)sub_80054D38(p0, p1, p2, p3, &p4);
-            break;
-        }
-        case 0x80054F40u:
-        {
-            native_dispatch_require(target, argument_count, 4u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80054F40(p0, p1, p2, p3);
-            break;
-        }
-        case 0x80055134u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            GameGeometryCallContext p2 = {0};
-            p2.stack_pointer = native_dispatch_stack(target, argument_count, 2u, args);
-            result = (uint64)sub_80055134(p0, p1, &p2);
-            break;
-        }
-        case 0x80055168u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80055168(p0, p1);
-            break;
-        }
-        case 0x800551CCu:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800551CC(p0, p1);
-            break;
-        }
-        case 0x80055228u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80055228(p0, p1);
-            break;
-        }
-        case 0x80055288u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80055288(p0, p1);
-            break;
-        }
         case 0x8005536Cu:
         {
             native_dispatch_require(target, argument_count, 3u);
@@ -617,47 +415,12 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = (uint64)sub_8005536C(p0, p1, p2);
             break;
         }
-        case 0x80055764u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80055764(p0, p1, p2);
-            break;
-        }
-        case 0x80055818u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            sub_80055818(p0, p1, p2);
-            result = 0;
-            break;
-        }
-        case 0x80055A70u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80055A70(p0);
-            break;
-        }
         case 0x80055A9Cu:
         {
             native_dispatch_require(target, argument_count, 2u);
             uint32 p0 = (uint32)va_arg(args, uint32);
             uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80055A9C(p0, p1);
-            break;
-        }
-        case 0x80055D54u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80055D54(p0, p1, p2);
+            result = (uint64)vector_bearing(p0, p1);
             break;
         }
         case 0x80055FA4u:
@@ -713,40 +476,12 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = (uint64)sub_80056AA8(p0);
             break;
         }
-        case 0x800570DCu:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800570DC(p0, p1);
-            break;
-        }
         case 0x800574F4u:
         {
             native_dispatch_require(target, argument_count, 0u);
             GameGeometryCallContext p0 = {0};
             p0.stack_pointer = native_dispatch_stack(target, argument_count, 0u, args);
             result = (uint64)sub_800574F4(&p0);
-            break;
-        }
-        case 0x80057528u:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            result = (uint64)sub_80057528();
-            break;
-        }
-        case 0x800576B0u:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            result = (uint64)sub_800576B0();
-            break;
-        }
-        case 0x800577F4u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            sub_800577F4(p0);
-            result = 0;
             break;
         }
         case 0x8005780Cu:
@@ -785,13 +520,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             GameGeometryCallContext p0 = {0};
             p0.stack_pointer = native_dispatch_stack(target, argument_count, 0u, args);
             result = (uint64)sub_80057C7C(&p0);
-            break;
-        }
-        case 0x80057CB8u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80057CB8(p0);
             break;
         }
         case 0x80057D14u:
@@ -875,12 +603,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = (uint64)sub_80059274();
             break;
         }
-        case 0x800592D4u:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            result = (uint64)sub_800592D4();
-            break;
-        }
         case 0x80059400u:
         {
             native_dispatch_require(target, argument_count, 0u);
@@ -898,14 +620,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             native_dispatch_require(target, argument_count, 1u);
             uint32 p0 = (uint32)va_arg(args, uint32);
             result = (uint64)sub_800595B8(p0);
-            break;
-        }
-        case 0x800595F0u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800595F0(p0, p1);
             break;
         }
         case 0x80059610u:
@@ -1138,31 +852,12 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = (uint64)sub_8005A8F0(&p0);
             break;
         }
-        case 0x8005A934u:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            sub_8005A934();
-            result = 0;
-            break;
-        }
-        case 0x8005A944u:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            result = (uint64)sub_8005A944();
-            break;
-        }
         case 0x8005A9FCu:
         {
             native_dispatch_require(target, argument_count, 0u);
             GameGeometryCallContext p0 = {0};
             p0.stack_pointer = native_dispatch_stack(target, argument_count, 0u, args);
             result = (uint64)sub_8005A9FC(&p0);
-            break;
-        }
-        case 0x8005AAE0u:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            result = (uint64)sub_8005AAE0();
             break;
         }
         case 0x8005AB3Cu:
@@ -1175,15 +870,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
         {
             native_dispatch_require(target, argument_count, 0u);
             result = (uint64)sub_8005ABD8();
-            break;
-        }
-        case 0x8005B2ACu:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005B2AC(p0, p1, p2);
             break;
         }
         case 0x8005B2ECu:
@@ -1200,31 +886,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             native_dispatch_require(target, argument_count, 1u);
             uint32 p0 = (uint32)va_arg(args, uint32);
             result = (uint64)sub_8005B364(p0);
-            break;
-        }
-        case 0x8005B47Cu:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005B47C(p0, p1);
-            break;
-        }
-        case 0x8005B5D8u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005B5D8(p0, p1);
-            break;
-        }
-        case 0x8005B614u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005B614(p0, p1, p2);
             break;
         }
         case 0x8005B668u:
@@ -1257,18 +918,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = (uint64)sub_8005B70C(p0, p1);
             break;
         }
-        case 0x8005B9A0u:
-        {
-            native_dispatch_require(target, argument_count, 5u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            uint32 p4 = (uint32)va_arg(args, uint32);
-            sub_8005B9A0(p0, p1, p2, p3, p4);
-            result = 0;
-            break;
-        }
         case 0x8005BA08u:
         {
             native_dispatch_require(target, argument_count, 1u);
@@ -1281,20 +930,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             native_dispatch_require(target, argument_count, 1u);
             uint32 p0 = (uint32)va_arg(args, uint32);
             result = (uint64)sub_8005BA64(p0);
-            break;
-        }
-        case 0x8005BD4Cu:
-        {
-            native_dispatch_require(target, argument_count, 7u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            uint32 p4 = (uint32)va_arg(args, uint32);
-            uint32 p5 = (uint32)va_arg(args, uint32);
-            uint32 p6 = (uint32)va_arg(args, uint32);
-            sub_8005BD4C(p0, p1, p2, p3, p4, p5, p6);
-            result = 0;
             break;
         }
         case 0x8005BEECu:
@@ -1440,14 +1075,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = (uint64)sub_8005D5E8(p0, p1, p2, p3);
             break;
         }
-        case 0x8005D6CCu:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005D6CC(p0, p1);
-            break;
-        }
         case 0x8005D76Cu:
         {
             native_dispatch_require(target, argument_count, 3u);
@@ -1456,34 +1083,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             uint32 p2 = (uint32)va_arg(args, uint32);
             sub_8005D76C(p0, p1, p2);
             result = 0;
-            break;
-        }
-        case 0x8005D780u:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            result = (uint64)sub_8005D780();
-            break;
-        }
-        case 0x8005D7C8u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005D7C8(p0);
-            break;
-        }
-        case 0x8005D800u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005D800(p0);
-            break;
-        }
-        case 0x8005D8D4u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005D8D4(p0, p1);
             break;
         }
         case 0x8005DAB4u:
@@ -1530,13 +1129,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
             result = (uint64)sub_8005E258(p0);
             break;
         }
-        case 0x8005E31Cu:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            sub_8005E31C();
-            result = 0;
-            break;
-        }
         case 0x8005E640u:
         {
             native_dispatch_require(target, argument_count, 0u);
@@ -1547,36 +1139,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
         {
             native_dispatch_require(target, argument_count, 0u);
             result = (uint64)sub_8005E6CC();
-            break;
-        }
-        case 0x8005E758u:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            GameGeometryCallContext p0 = {0};
-            p0.stack_pointer = native_dispatch_stack(target, argument_count, 0u, args);
-            result = (uint64)sub_8005E758(&p0);
-            break;
-        }
-        case 0x8005E790u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            GameGeometryCallContext p1 = {0};
-            p1.stack_pointer = native_dispatch_stack(target, argument_count, 1u, args);
-            result = (uint64)sub_8005E790(p0, &p1);
-            break;
-        }
-        case 0x8005E7C4u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005E7C4(p0);
-            break;
-        }
-        case 0x8005E7DCu:
-        {
-            native_dispatch_require(target, argument_count, 0u);
-            result = (uint64)sub_8005E7DC();
             break;
         }
         case 0x8005E818u:
@@ -1617,349 +1179,6 @@ uint64 native_dispatch_group_2(uint32 target, uint32 argument_count, va_list arg
         {
             native_dispatch_require(target, argument_count, 0u);
             result = (uint64)sub_8005EBE4();
-            break;
-        }
-        case 0x8005EE38u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005EE38(p0, p1);
-            break;
-        }
-        case 0x8005F080u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005F080(p0);
-            break;
-        }
-        case 0x8005F1E0u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005F1E0(p0);
-            break;
-        }
-        case 0x8005F2D8u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005F2D8(p0);
-            break;
-        }
-        case 0x8005F3B8u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005F3B8(p0);
-            break;
-        }
-        case 0x8005F478u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005F478(p0);
-            break;
-        }
-        case 0x8005F4E4u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005F4E4(p0);
-            break;
-        }
-        case 0x8005F568u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005F568(p0);
-            break;
-        }
-        case 0x8005F598u:
-        {
-            native_dispatch_require(target, argument_count, 4u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005F598(p0, p1, p2, p3);
-            break;
-        }
-        case 0x8005F920u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005F920(p0);
-            break;
-        }
-        case 0x8005FA24u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005FA24(p0);
-            break;
-        }
-        case 0x8005FC64u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            sub_8005FC64(p0);
-            result = 0;
-            break;
-        }
-        case 0x8005FD2Cu:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            sub_8005FD2C(p0);
-            result = 0;
-            break;
-        }
-        case 0x8005FDFCu:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            sub_8005FDFC(p0, p1, p2);
-            result = 0;
-            break;
-        }
-        case 0x8005FEC0u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005FEC0(p0);
-            break;
-        }
-        case 0x8005FF38u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8005FF38(p0);
-            break;
-        }
-        case 0x8005FF80u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            sub_8005FF80(p0, p1);
-            result = 0;
-            break;
-        }
-        case 0x80061834u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80061834(p0, p1, p2);
-            break;
-        }
-        case 0x800618D4u:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800618D4(p0, p1);
-            break;
-        }
-        case 0x80061938u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80061938(p0, p1, p2);
-            break;
-        }
-        case 0x8006197Cu:
-        {
-            native_dispatch_require(target, argument_count, 2u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8006197C(p0, p1);
-            break;
-        }
-        case 0x800619FCu:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800619FC(p0);
-            break;
-        }
-        case 0x80061A78u:
-        {
-            native_dispatch_require(target, argument_count, 6u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            uint32 p4 = (uint32)va_arg(args, uint32);
-            uint32 p5 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80061A78(p0, p1, p2, p3, p4, p5);
-            break;
-        }
-        case 0x80061CE4u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80061CE4(p0, p1, p2);
-            break;
-        }
-        case 0x80061D90u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80061D90(p0, p1, p2);
-            break;
-        }
-        case 0x80061DD0u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80061DD0(p0, p1, p2);
-            break;
-        }
-        case 0x80061E1Cu:
-        {
-            native_dispatch_require(target, argument_count, 5u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            uint32 p4 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80061E1C(p0, p1, p2, p3, p4);
-            break;
-        }
-        case 0x80061FACu:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80061FAC(p0);
-            break;
-        }
-        case 0x800620A4u:
-        {
-            native_dispatch_require(target, argument_count, 8u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            uint32 p4 = (uint32)va_arg(args, uint32);
-            uint32 p5 = (uint32)va_arg(args, uint32);
-            uint32 p6 = (uint32)va_arg(args, uint32);
-            uint32 p7 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800620A4(p0, p1, p2, p3, p4, p5, p6, p7);
-            break;
-        }
-        case 0x800621A4u:
-        {
-            native_dispatch_require(target, argument_count, 3u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800621A4(p0, p1, p2);
-            break;
-        }
-        case 0x80062240u:
-        {
-            native_dispatch_require(target, argument_count, 7u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            uint32 p4 = (uint32)va_arg(args, uint32);
-            uint32 p5 = (uint32)va_arg(args, uint32);
-            uint32 p6 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80062240(p0, p1, p2, p3, p4, p5, p6);
-            break;
-        }
-        case 0x800623F8u:
-        {
-            native_dispatch_require(target, argument_count, 4u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800623F8(p0, p1, p2, p3, 0);
-            break;
-        }
-        case 0x80062588u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80062588(p0);
-            break;
-        }
-        case 0x8006268Cu:
-        {
-            native_dispatch_require(target, argument_count, 7u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            uint32 p1 = (uint32)va_arg(args, uint32);
-            uint32 p2 = (uint32)va_arg(args, uint32);
-            uint32 p3 = (uint32)va_arg(args, uint32);
-            uint32 p4 = (uint32)va_arg(args, uint32);
-            uint32 p5 = (uint32)va_arg(args, uint32);
-            uint32 p6 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_8006268C(p0, p1, p2, p3, p4, p5, p6);
-            break;
-        }
-        case 0x800628E4u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800628E4(p0);
-            break;
-        }
-        case 0x80063008u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80063008(p0);
-            break;
-        }
-        case 0x800630DCu:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800630DC(p0);
-            break;
-        }
-        case 0x800631A4u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800631A4(p0);
-            break;
-        }
-        case 0x80063258u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_80063258(p0);
-            break;
-        }
-        case 0x800632D0u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800632D0(p0);
-            break;
-        }
-        case 0x800633A0u:
-        {
-            native_dispatch_require(target, argument_count, 1u);
-            uint32 p0 = (uint32)va_arg(args, uint32);
-            result = (uint64)sub_800633A0(p0);
             break;
         }
         default:

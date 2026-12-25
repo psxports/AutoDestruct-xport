@@ -1,3 +1,7 @@
+#include "map_objects.h"
+#include "road_network.h"
+#include "game_time.h"
+#include "game_trig.h"
 #include "draft_signatures.h"
 
 #define D19_O r_u32(wrapper)
@@ -5,10 +9,10 @@
 
 static uint32 draft19_angle(uint32 wrapper)
 {
-    uint32 point = sub_800476D8(D19_H(0xAC));
-    uint32 x = ((r_u32(point) & 1023u) << 9) - r_u32(D19_O + 0x14);
-    point = sub_800476D8(D19_H(0xAC));
-    return sub_80055A9C(x, (((r_u32(point) >> 10) & 1023u) << 9) - r_u32(D19_O + 0x1C)) & 4095u;
+    ROAD_NODE *point = route_node(D19_H(0xAC));
+    uint32 x = ((point->position & 1023u) << 9) - r_u32(D19_O + 0x14);
+    point = route_node(D19_H(0xAC));
+    return vector_bearing(x, (((point->position >> 10) & 1023u) << 9) - r_u32(D19_O + 0x1C)) & 4095u;
 }
 
 static void draft19_route(uint32 wrapper, int rewind)
@@ -36,8 +40,8 @@ static void draft19_route(uint32 wrapper, int rewind)
 
 static uint32 draft19_position(uint32 wrapper)
 {
-    uint32 point = sub_800476D8(D19_H(0xBE));
-    uint32 packed = r_u32(point), position = draft_scratch_adapter(16);
+    ROAD_NODE *point = route_node(D19_H(0xBE));
+    uint32 packed = point->position, position = draft_scratch_adapter(16);
     /* TODO Supply project local-vector adapter */
     w_u32(position, (packed & 1023u) << 9);
     w_u32(position + 4, 0u - (((packed >> 20) & 255u) << 8));
@@ -49,18 +53,19 @@ uint32 sub_8004AB4C(uint32 wrapper)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
-    uint32 object = D19_O, point, value, state, destination, position;
+    ROAD_NODE *point;
+    uint32 object = D19_O, value, state, destination, position;
     int32 i, start, trial, index;
     uint32 old;
     if (r_u16(object + 0x98) >= 11 || r_u16(object + 0x9A) >= 11)
     {
         if (r_u8(object + 0xC6) < 19)
         {
-            point = sub_800476D8((uint32)(int32)r_s16(r_u32(object + 0x90) + D19_H(0xBE) * 2));
+            point = route_node((uint32)(int32)r_s16(r_u32(object + 0x90) + D19_H(0xBE) * 2));
         }
         else
         {
-            point = sub_800476D8(D19_H(0xBE));
+            point = route_node(D19_H(0xBE));
             for (i = 0; i < r_s16(D19_O + 0xC0); ++i)
             {
                 if (r_s16(r_u32(D19_O + 0x90) + (uint32)i * 2) == r_s16(D19_O + 0xBE))
@@ -71,27 +76,27 @@ uint32 sub_8004AB4C(uint32 wrapper)
                 }
             }
         }
-        value = (r_u32(point) & 1023u) << 9;
+        value = (point->position & 1023u) << 9;
         object = D19_O;
         w_u32(object + 0x14, value);
         w_u32(object + 0x80, value);
-        value = ((r_u32(point) >> 10) & 1023u) << 9;
+        value = ((point->position >> 10) & 1023u) << 9;
         object = D19_O;
         w_u32(object + 0x1C, value);
         w_u32(object + 0x88, value);
         w_u32(D19_O + 0x18, (uint32)-30000);
         position = draft_scratch_adapter(16);
         /* TODO Supply absent terrain-height ABI adapter */
-        value = 0u - (uint32)draft_call_adapter(0x8002E310u, D19_O + 0x14, position, position + 8);
+        value = 0u - terrain_height(D19_O + 0x14, position, position + 8, NULL);
         object = D19_O;
         w_u32(object + 0x18, value);
         w_u32(object + 0x84, value);
-        point = r_u32(0x800A6EF4u);
-        if (point)
+        uint32 destination_buffer = r_u32(0x800A6EF4u);
+        if (destination_buffer)
         {
-            w_u32(point, r_u32(D19_O + 0x80));
-            w_u32(point + 4, r_u32(D19_O + 0x88));
-            w_u32(point + 8, r_u32(D19_O + 0x84));
+            w_u32(destination_buffer, r_u32(D19_O + 0x80));
+            w_u32(destination_buffer + 4, r_u32(D19_O + 0x88));
+            w_u32(destination_buffer + 8, r_u32(D19_O + 0x84));
         }
         w_u8(D19_O + 0xC6, 8);
         object = D19_O;
@@ -161,8 +166,8 @@ uint32 sub_8004AB4C(uint32 wrapper)
             return draft_scratch_result(native_stack_mark, 3);
         case 0x8004B2B4u:
             sub_800494F4(D19_O, D19_H(0xAE));
-            point = sub_800476D8(D19_H(0xAC));
-            w_u32(point + 4, r_u32(point + 4) & ~512u);
+            point = route_node(D19_H(0xAC));
+            point->flags &= ~512u;
             w_u16(D19_O + 0xAC, r_u16(D19_O + 0xAE));
             value = sub_8004AA30(D19_O);
             if (r_s16(D19_O + 0xBC) <= r_s16(D19_O + 0xC0))
@@ -181,7 +186,7 @@ uint32 sub_8004AB4C(uint32 wrapper)
             return draft_scratch_result(native_stack_mark, value);
         case 0x8004B3E0u:
             sub_80049FBC(wrapper);
-            if (D19_H(0xBC) < r_u32(0x800A63E4u))
+            if (D19_H(0xBC) < roads.node_count)
                 return draft_scratch_result(native_stack_mark, 1);
             w_u16(D19_O + 0x98, r_u16(D19_O + 0x98) + 1);
             if (r_s16(D19_O + 0xAA) < 0)
@@ -202,7 +207,7 @@ uint32 sub_8004AB4C(uint32 wrapper)
             value = r_u16(D19_O + 0xAA);
             w_u16(D19_O + 0xAC, value);
             w_u16(D19_O + 0xAE, value);
-            value = sub_80047788(D19_O, position);
+            value = choose_route_node(D19_O, position);
             w_u16(D19_O + 0xAE, value);
             value = draft19_angle(wrapper);
             w_u16(D19_O + 0xB4, value);
@@ -221,9 +226,9 @@ uint32 sub_8004AB4C(uint32 wrapper)
         case 0x8004B624u:
             position = draft19_position(wrapper);
             sub_800494F4(D19_O, D19_H(0xAE));
-            point = sub_800476D8(D19_H(0xAC));
-            w_u32(point + 4, r_u32(point + 4) & ~512u);
-            value = sub_80047788(D19_O, position);
+            point = route_node(D19_H(0xAC));
+            point->flags &= ~512u;
+            value = choose_route_node(D19_O, position);
             w_u16(D19_O + 0xAC, r_u16(D19_O + 0xAE));
             w_u16(D19_O + 0xAE, value);
             if (r_s16(D19_O + 0xAC) != r_s16(D19_O + 0xBE))
@@ -258,8 +263,8 @@ uint32 sub_8004AB4C(uint32 wrapper)
 activate:
     if (r_s16(wrapper + 24))
     {
-        point = sub_800476D8(D19_H(0xAE));
-        w_u32(point + 4, r_u32(point + 4) | 512u);
+        point = route_node(D19_H(0xAE));
+        point->flags |= 512u;
     }
     w_u16(D19_O + 0xA8, r_u16(D19_O + 0xAE));
     w_u16(D19_O + 0xAA, 5);
@@ -294,7 +299,7 @@ normal:
     }
     if (r_s16(D19_O + 0x72) > 0)
     {
-        w_u16(D19_O + 0x72, r_u16(D19_O + 0x72) - r_u16(0x800A9010u));
+        w_u16(D19_O + 0x72, r_u16(D19_O + 0x72) - (uint16)frame_ticks);
         if (r_s16(D19_O + 0x72) <= 0)
         {
             w_u8(D19_O + 0x57, 1);

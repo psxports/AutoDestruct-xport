@@ -1,3 +1,16 @@
+#include "weapons.h"
+#include "sound_voices.h"
+#include "sound_bank.h"
+#include "collision_shapes.h"
+#include "scene_lighting.h"
+#include "scene_models.h"
+#include "scene_actors.h"
+#include "road_network.h"
+#include "map_objects.h"
+#include <stdlib.h>
+#include "scene_memory.h"
+#include "game_display.h"
+#include "game_trig.h"
 #include "psx.h"
 #include "psx_spu.h"
 
@@ -19,29 +32,16 @@ uint32 sub_8005A130(uint32 filename, uint32 destination, GameGeometryCallContext
 uint32 sub_8005A1EC(uint32 length, uint32 destination, uint32 mode, uint32 filename, GameGeometryCallContext *context);
 uint32 sub_80059990(uint32 progress, GameGeometryCallContext *context);
 uint32 sub_8003D7F0(uint32 language, GameGeometryCallContext *context);
-uint32 sub_8003C5E4(GameGeometryCallContext *context);
-uint32 sub_80035780(GameGeometryCallContext *context);
-uint32 sub_80089218(GameGeometryCallContext *context);
-uint32 sub_800362B8(uint32 index, GameGeometryCallContext *context);
-uint32 sub_80036348(GameGeometryCallContext *context);
-uint32 sub_80069AD4(uint32 size, GameSceneCallContext *context);
 uint32 sub_8007B8B8(uint32 time_address);
 uint32 sub_8005A4D8(uint32 filename, GameSceneCallContext *context);
 uint32 sub_80059E4C(uint32 filename, GameGeometryCallContext *context);
-uint32 sub_80069B38(uint32 size, GameSceneCallContext *context);
 uint32 sub_8005A040(GameGeometryCallContext *context);
-void sub_8001F850(void);
-uint32 sub_8001FF7C(uint32 mode, GameGeometryCallContext *context);
 void sub_80059E20(void);
 uint32 sub_800598CC(uint32 resource, GameGeometryCallContext *context);
 uint32 sub_800439A4(uint32 color, uint32 number, uint32 subtract, uint32 x, GameGeometryCallContext *context);
 
-uint32 sub_800358DC(GameGeometryCallContext *context);
-void sub_80036E9C(uint32 value);
-uint32 sub_80036EA8(uint32 value, GameGeometryCallContext *context);
 uint32 sub_80059C2C(GameGeometryCallContext *context);
 uint32 sub_80059CE4(uint32 value, GameGeometryCallContext *context);
-uint32 sub_80089490(uint32 source, uint32 length, GameGeometryCallContext *context);
 
 sint32 CdRead(sint32 count, uint32 *destination, sint32 mode);
 sint32 CdReadSync(sint32 mode, uint8 *result);
@@ -268,8 +268,7 @@ uint32 sub_8003C4B8(GameGeometryCallContext *context)
     scene.caller_s0 = child.caller_s0;
     child.caller_s0 = sub_8005A4D8(child.caller_s1, &scene);
     scene.caller_s0 = child.caller_s0;
-    scene.return_address = 0x8003C54Cu;
-    destination = sub_80069AD4(child.caller_s0, &scene);
+    destination = reserve_scene_space(child.caller_s0);
     child.caller_s0 = scene.caller_s0;
     w_u32(0x800A7C68u, destination);
     child.return_address = 0x8003C564u;
@@ -452,7 +451,7 @@ uint32 sub_8003D7F0(uint32 language, GameGeometryCallContext *context)
     uint32 frame = context->stack_pointer - 0x58u;
     uint32 result;
     uint32 a, b, c, d;
-    uint32 source, destination, index, offset;
+    uint32 source, destination, index;
     GameGeometryCallContext child = *context;
     GameSceneCallContext scene;
     FUNCTION_MARKER(0x8003D7F0u, "1.EXE");
@@ -484,8 +483,7 @@ uint32 sub_8003D7F0(uint32 language, GameGeometryCallContext *context)
     scene.caller_s0 = child.caller_s0;
     child.caller_s0 = sub_8005A4D8(child.caller_s1, &scene);
     scene.caller_s0 = child.caller_s0;
-    scene.return_address = 0x8003D880u;
-    result = sub_80069AD4(child.caller_s0, &scene);
+    result = reserve_scene_space(child.caller_s0);
     child.caller_s0 = scene.caller_s0;
     child.caller_s4 = 0xFFFFFFFFu;
     child.caller_s3 = result;
@@ -494,8 +492,7 @@ uint32 sub_8003D7F0(uint32 language, GameGeometryCallContext *context)
     child.return_address = 0x8003D89Cu;
     sub_8005A0D8(child.caller_s1, child.caller_s3, child.caller_s0, &child);
     scene.caller_s0 = child.caller_s0;
-    scene.return_address = 0x8003D8A4u;
-    result = sub_80069B38(0x45Cu, &scene);
+    result = clear_scene_workspace(0x45Cu);
     child.caller_s0 = scene.caller_s0;
     a = r_u32(child.caller_s5);
     b = r_u32(child.caller_s5 + 4u);
@@ -534,27 +531,7 @@ uint32 sub_8003D7F0(uint32 language, GameGeometryCallContext *context)
         source += 16u;
         destination += 16u;
     } while (source != child.caller_s2 + 0x430u);
-    offset = 0xFFFFFFECu;
-    for (index = 0u; index < 28u; ++index)
-    {
-        source = child.caller_s2 + offset;
-        w_u16(0x8008FF38u + offset, r_u16(source + 0xB4u));
-        w_u16(0x8008FF3Au + offset, r_u16(source + 0xB6u));
-        w_u16(0x8008FF3Cu + offset, r_u16(source + 0xB8u));
-        w_u16(0x8008FF3Eu + offset, r_u16(source + 0xBAu));
-        w_u16(0x8008FF40u + offset, r_u16(source + 0xBCu));
-        w_u16(0x8008FF42u + offset, r_u16(source + 0xBEu));
-        offset += 20u;
-    }
-    for (index = 0u; index < 9u; ++index)
-    {
-        source = child.caller_s2 + index * 16u;
-        w_u16(0x80090168u + index * 6u, r_u16(source + 0x2E6u));
-        w_u16(0x8009016Au + index * 6u, r_u16(source + 0x2E8u));
-        w_u16(0x8009016Cu + index * 6u, r_u16(source + 0x2EAu));
-    }
-    for (index = 0u; index < 3u; ++index)
-        w_u16(0x800901A0u + index * 6u, r_u16(child.caller_s2 + index * 12u + 0x374u));
+    load_weapon_parameters(xport_guest_cptr(child.caller_s2, child.caller_s0), child.caller_s0);
     result = r_u32(child.caller_s2 + 0x454u);
     if ((sint32)result > 0)
     {
@@ -580,478 +557,27 @@ restore:
     return result;
 }
 
-uint32 sub_8003C5E4(GameGeometryCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x38u;
-    uint32 a, b, c;
-    uint32 index;
-    uint32 result;
-    GameGeometryCallContext child = *context;
-    GameSceneCallContext scene;
-    FUNCTION_MARKER(0x8003C5E4u, "1.EXE");
-    w_u32(frame + 0x34u, context->return_address);
-    w_u32(frame + 0x30u, context->caller_s2);
-    w_u32(frame + 0x2Cu, context->caller_s1);
-    w_u32(frame + 0x28u, context->caller_s0);
-    a = r_u32(0x800A5E10u);
-    b = r_u32(0x800A5E14u);
-    c = r_u32(0x800A5E18u);
-    w_u32(frame + 0x10u, a);
-    w_u32(frame + 0x14u, b);
-    w_u32(frame + 0x18u, c);
-    a = r_u32(0x800A5E1Cu);
-    b = r_u32(0x800A5E20u);
-    c = r_u8(0x800A5E24u);
-    w_u32(frame + 0x1Cu, a);
-    w_u32(frame + 0x20u, b);
-    w_u8(frame + 0x24u, c);
-    child.stack_pointer = frame;
-    child.caller_s1 = frame + 0x10u;
-    scene.stack_pointer = frame;
-    scene.return_address = 0x8003C664u;
-    scene.caller_s0 = child.caller_s0;
-    child.caller_s0 = sub_8005A4D8(child.caller_s1, &scene);
-    scene.return_address = 0x8003C670u;
-    scene.caller_s0 = child.caller_s0;
-    child.caller_s2 = sub_80069B38(child.caller_s0, &scene);
-    child.caller_s0 = scene.caller_s0;
-    child.return_address = 0x8003C684u;
-    sub_8005A0D8(child.caller_s1, child.caller_s2, child.caller_s0, &child);
-    for (index = 0u; index < 72u; ++index)
-    {
-        w_u32(0x800A9348u + index * 4u, child.caller_s2 + 4u);
-        a = r_u32(child.caller_s2);
-        child.caller_s2 += a << 2u;
-    }
-    child.return_address = 0x8003C6BCu;
-    result = sub_80035780(&child);
-    context->caller_s3 = child.caller_s3;
-    context->caller_s4 = child.caller_s4;
-    context->caller_s5 = child.caller_s5;
-    context->caller_s6 = child.caller_s6;
-    context->caller_s7 = child.caller_s7;
-    context->return_address = r_u32(frame + 0x34u);
-    context->caller_s2 = r_u32(frame + 0x30u);
-    context->caller_s1 = r_u32(frame + 0x2Cu);
-    context->caller_s0 = r_u32(frame + 0x28u);
-    return result;
-}
-
-uint32 sub_80035780(GameGeometryCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 index;
-    uint32 offset;
-    uint32 result;
-    GameGeometryCallContext child = *context;
-    FUNCTION_MARKER(0x80035780u, "1.EXE");
-    w_u32(frame + 0x10u, context->return_address);
-    for (index = 0u; index < 128u; ++index)
-    {
-        offset = index - 128u;
-        w_u8(0x800A8420u + offset, (index * 96u) / 128u);
-        w_u8(0x800A84A0u + offset, 96u - (index * 96u) / 128u);
-        w_u8(0x800A82B4u + offset, index / 4u);
-        w_u8(0x800A8334u + offset, 31u - index / 4u);
-        w_u16(0x800A946Cu + index * 2u, offset);
-        w_u16(0x800A956Cu + index * 2u, index);
-    }
-    w_u16(0x800A7DFCu, 0xFFFFu);
-    w_u8(0x800A87EDu, 255u);
-    w_u8(0x800A87ECu, 0u);
-    w_u16(0x800A9A64u, 1u);
-    for (index = 0u; index < 24u; ++index)
-    {
-        w_u16(0x800A7C0Au + index * 4u, 0u);
-        w_u16(0x800A7C08u + index * 4u, 0u);
-        w_u8(0x800A7E34u + index, 0u);
-        w_u32(0x800A7C84u + index * 16u, 0x800A7DFCu);
-    }
-    w_u32(0x800A9CCCu, 0u);
-    child.stack_pointer = frame;
-    child.return_address = 0x800358ACu;
-    sub_80036348(&child);
-    child.return_address = 0x800358B4u;
-    sub_800358DC(&child);
-    child.return_address = 0x800358C0u;
-    sub_80036E9C((uint32)(sint32)(sint16)r_u16(0x800A9D6Cu));
-    child.return_address = 0x800358CCu;
-    result = sub_80036EA8(r_u32(0x800A9CD0u), &child);
-    context->caller_s0 = child.caller_s0;
-    context->caller_s1 = child.caller_s1;
-    context->caller_s2 = child.caller_s2;
-    context->caller_s3 = child.caller_s3;
-    context->caller_s4 = child.caller_s4;
-    context->caller_s5 = child.caller_s5;
-    context->caller_s6 = child.caller_s6;
-    context->caller_s7 = child.caller_s7;
-    context->return_address = r_u32(frame + 0x10u);
-    return result;
-}
-
-uint32 sub_80089218(GameGeometryCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 result;
-    FUNCTION_MARKER(0x80089218u, "1.EXE");
-    w_u32(frame + 0x10u, context->return_address);
-    result = _SpuInit(0u);
-    context->return_address = r_u32(frame + 0x10u);
-    return result;
-}
-
-uint32 sub_800362B8(uint32 index, GameGeometryCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x20u;
-    uint32 offset = index << 3u;
-    uint32 source;
-    uint32 length;
-    uint32 allocation;
-    uint32 result;
-    GameGeometryCallContext child = *context;
-    FUNCTION_MARKER(0x800362B8u, "1.EXE");
-    w_u32(frame + 0x10u, context->caller_s0);
-    w_u32(frame + 0x18u, context->return_address);
-    w_u32(frame + 0x14u, context->caller_s1);
-    source = r_u32(0x800A7FC4u + offset);
-    length = r_u32(source + 12u);
-    allocation = (uint32)SpuMalloc((sint32)length);
-    if (allocation == 0u)
-        result = 0xFFFFFFFFu;
-    else
-    {
-        allocation = SpuSetTransferStartAddr(allocation);
-        source = r_u32(0x800A7FC4u + offset);
-        w_u32(0x800A7FC0u + offset, allocation);
-        child.stack_pointer = frame;
-        child.return_address = 0x80036324u;
-        child.caller_s0 = offset;
-        child.caller_s1 = length;
-        sub_80089490(source + 48u, length, &child);
-        SpuIsTransferCompleted(1);
-        result = length;
-    }
-    context->caller_s2 = child.caller_s2;
-    context->caller_s3 = child.caller_s3;
-    context->caller_s4 = child.caller_s4;
-    context->caller_s5 = child.caller_s5;
-    context->caller_s6 = child.caller_s6;
-    context->caller_s7 = child.caller_s7;
-    context->return_address = r_u32(frame + 0x18u);
-    context->caller_s1 = r_u32(frame + 0x14u);
-    context->caller_s0 = r_u32(frame + 0x10u);
-    return result;
-}
-
-uint32 sub_80036348(GameGeometryCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x48u;
-    uint32 value;
-    uint32 failed;
-    GameGeometryCallContext child = *context;
-    FUNCTION_MARKER(0x80036348u, "1.EXE");
-    w_u32(frame + 0x44u, context->return_address);
-    w_u32(frame + 0x40u, context->caller_s2);
-    w_u32(frame + 0x3Cu, context->caller_s1);
-    w_u32(frame + 0x38u, context->caller_s0);
-    child.stack_pointer = frame;
-    child.return_address = 0x80036360u;
-    sub_80089218(&child);
-    SpuInitMalloc(72, (char *)psx_addr(0x800A9A84u, 73u * 8u));
-    w_u32(frame + 0x10u, 0x3C3u);
-    w_u16(frame + 0x20u, 0x3FFFu);
-    w_u16(frame + 0x22u, 0x3FFFu);
-    w_u16(frame + 0x14u, 0x3FFFu);
-    w_u16(frame + 0x16u, 0x3FFFu);
-    w_u32(frame + 0x28u, 1u);
-    w_u32(frame + 0x24u, 1u);
-    w_u32(0x800A9CD0u, 0x4000u);
-    w_u32(0x800A9684u, 0x4000u);
-    w_u32(0x800A975Cu, 0x6000u);
-    w_u16(0x800A9D6Cu, 0x1000u);
-    SpuSetCommonAttr((SpuCommonAttr *)psx_addr(frame + 0x10u, sizeof(SpuCommonAttr)));
-    SpuSetTransferMode(0);
-    child.caller_s0 = 0u;
-    child.caller_s2 = 0x800A9348u;
-    child.caller_s1 = 0u;
-    do
-    {
-        value = r_u32(child.caller_s2);
-        w_u32(0x800A7FC4u + child.caller_s1, value);
-        child.return_address = 0x800363ECu;
-        value = sub_800362B8(child.caller_s0, &child);
-        failed = value >> 31u;
-        child.caller_s2 += 4u;
-        if (failed != 0u)
-        {
-            value = r_u32(0x800A9CCCu);
-            w_u32(0x800A9CCCu, value + failed);
-        }
-        ++child.caller_s0;
-        child.caller_s1 += 8u;
-    } while ((sint32)child.caller_s0 < 72);
-    context->caller_s3 = child.caller_s3;
-    context->caller_s4 = child.caller_s4;
-    context->caller_s5 = child.caller_s5;
-    context->caller_s6 = child.caller_s6;
-    context->caller_s7 = child.caller_s7;
-    context->return_address = r_u32(frame + 0x44u);
-    context->caller_s2 = r_u32(frame + 0x40u);
-    context->caller_s1 = r_u32(frame + 0x3Cu);
-    context->caller_s0 = r_u32(frame + 0x38u);
-    return 0u;
-}
-
 #include "game_scene.h"
 
-uint32 sub_80069B38(uint32 size, GameSceneCallContext *context);
-uint32 sub_80069AD4(uint32 size, GameSceneCallContext *context);
 
 uint32 sub_80059990(uint32 progress, GameGeometryCallContext *context);
-uint32 sub_80035A08(uint32 channel, uint32 pitch, uint32 volume, uint32 mode, GameGeometryCallContext *context);
 uint32 sub_800598CC(uint32 resource, GameGeometryCallContext *context);
 uint32 sub_800439A4(uint32 color, uint32 number, uint32 subtract, uint32 x, GameGeometryCallContext *context);
-uint32 sub_8001FF7C(uint32 mode, GameGeometryCallContext *context);
-void sub_8001F850(void);
 uint32 sub_80059C2C(GameGeometryCallContext *context);
 
-void sub_800643EC(GameRenderCallContext *context);
-uint32 sub_80020C60(uint32 index, uint32 table, uint32 color, uint32 mode, GameGeometryCallContext *context);
 
-uint32 sub_80035CD0(uint32 position, uint32 voice);
 
 uint32 sub_8005A4D8(uint32 filename, GameSceneCallContext *context);
 uint32 sub_8005A0D8(uint32 filename, uint32 destination, uint32 length, GameGeometryCallContext *context);
 
 uint32 sub_8003BF34(uint32 filename, GameGeometryCallContext *context);
 uint32 sub_8005A3E4(uint32 filename, uint32 destination, GameGeometryCallContext *context);
-void sub_80036E9C(uint32 value);
-uint32 sub_80036EA8(uint32 value, GameGeometryCallContext *context);
-uint32 sub_800649D4(uint32 value);
-uint32 sub_80089490(uint32 source, uint32 length, GameGeometryCallContext *context);
-uint32 sub_800358DC(GameGeometryCallContext *context);
-uint32 sub_80064A44(uint32 base, uint32 size, GameGeometryCallContext *context);
-uint32 sub_800649E4(GameGeometryCallContext *context);
-uint32 sub_8005AAE0(void);
-uint32 sub_80021200(uint32 resource);
 uint32 sub_8005A8F0(GameGeometryCallContext *context);
 uint32 sub_80059A88(uint32 radius, uint32 angle);
 uint32 sub_80059CE4(uint32 progress, GameGeometryCallContext *context);
 uint32 sub_80059C2C(GameGeometryCallContext *context);
-uint32 sub_80035A08(uint32 channel, uint32 pitch, uint32 volume, uint32 mode, GameGeometryCallContext *context);
 uint32 sub_8003C6D8(uint32 language, GameGeometryCallContext *context);
 uint32 sub_8003BA80(uint32 mission, uint32 allocation, uint32 loading, GameGeometryCallContext *context);
-
-void sub_80036E9C(uint32 value)
-{
-    FUNCTION_MARKER(0x80036E9Cu, "1.EXE");
-    w_u16(0x800A9D6Cu, value);
-}
-
-uint32 sub_80036EA8(uint32 value, GameGeometryCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x40u;
-    FUNCTION_MARKER(0x80036EA8u, "1.EXE");
-    w_u32(0x800A9CD0u, value);
-    w_u16(frame + 0x20u, value);
-    w_u16(frame + 0x22u, value);
-    w_u32(frame + 0x38u, context->return_address);
-    w_u32(frame + 0x10u, 0xC0u);
-    SpuSetCommonAttr((SpuCommonAttr *)psx_addr(frame + 0x10u, sizeof(SpuCommonAttr)));
-    context->return_address = r_u32(frame + 0x38u);
-    // Original SDK leaves V0 as mask & 0x2000 for mask 0xC0
-    return 0u;
-}
-
-uint32 sub_800649D4(uint32 value)
-{
-    FUNCTION_MARKER(0x800649D4u, "1.EXE");
-    return (value + 3u) & 0xFFFFFFFCu;
-}
-
-uint32 sub_80089490(uint32 source, uint32 length, GameGeometryCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 limited = length;
-    uint32 mode;
-    FUNCTION_MARKER(0x80089490u, "1.EXE");
-    w_u32(frame + 0x10u, context->caller_s0);
-    w_u32(frame + 0x14u, context->return_address);
-    if (limited > 0x7EFF0u)
-        limited = 0x7EFF0u;
-    _spu_Fw(source, limited);
-    mode = r_u32(0x800A4E4Cu);
-    if (mode == 0u)
-        w_u32(0x800A4E48u, 0u);
-    context->return_address = r_u32(frame + 0x14u);
-    context->caller_s0 = r_u32(frame + 0x10u);
-    return limited;
-}
-
-uint32 sub_800358DC(GameGeometryCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 result;
-    FUNCTION_MARKER(0x800358DCu, "1.EXE");
-    w_u32(frame + 0x10u, context->caller_s0);
-    w_u32(0x800A8204u, 31u);
-    w_u32(0x800A8208u, 4u);
-    w_u32(0x800A8210u, 40u);
-    w_u32(frame + 0x14u, context->return_address);
-    w_u16(0x800A820Cu, 0u);
-    w_u16(0x800A820Eu, 0u);
-    w_u32(0x800A8214u, 100u);
-    SpuSetReverbModeParam((SpuReverbAttr *)psx_addr(0x800A8204u, sizeof(SpuReverbAttr)));
-    SpuSetReverbDepth((SpuReverbAttr *)psx_addr(0x800A8204u, sizeof(SpuReverbAttr)));
-    result = (uint32)SpuReserveReverbWorkArea(1);
-    if (result == 1u)
-    {
-        result = (uint32)SpuClearReverbWorkArea((sint32)r_u32(0x800A8208u));
-        if (result == 0xFFFFFFFFu)
-            goto restore;
-    }
-    result = (uint32)SpuIsReverbWorkAreaReserved(1);
-restore:
-    context->return_address = r_u32(frame + 0x14u);
-    context->caller_s0 = r_u32(frame + 0x10u);
-    return result;
-}
-
-uint32 sub_80064A44(uint32 base, uint32 size, GameGeometryCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 start, end, distance, packed, word;
-    FUNCTION_MARKER(0x80064A44u, "1.EXE");
-    w_u32(frame + 0x14u, context->return_address);
-    w_u32(frame + 0x10u, context->caller_s0);
-    w_u32(0x800A7480u, size);
-    w_u32(0x800A8738u, base);
-    start = sub_800649D4(base);
-    end = sub_800649D4(r_u32(0x800A8738u) + r_u32(0x800A7480u) - 0x10u);
-    word = r_u32(start);
-    distance = end - start;
-    w_u32(start, word & 0xFFFFFu);
-    word = r_u32(start);
-    packed = distance & 0xFFFFFu;
-    w_u32(start + 4u, 0u);
-    w_u32(start, (word & 0xFFF00000u) | packed);
-    word = r_u32(end);
-    distance -= 8u;
-    w_u32(0x800A748Cu, 0u);
-    w_u32(0x800A7484u, 0u);
-    w_u32(0x800A7488u, 0u);
-    w_u32(end + 4u, packed);
-    w_u32(end, word & 0xFFFFFu);
-    word = r_u32(end);
-    w_u32(0x800A7490u, 1u);
-    w_u32(end, word & 0xFFF00000u);
-    w_u32(0x800AC6A8u, start);
-    w_u32(0x800AC6ACu, distance);
-    context->return_address = r_u32(frame + 0x14u);
-    context->caller_s0 = r_u32(frame + 0x10u);
-    return end;
-}
-
-uint32 sub_800649E4(GameGeometryCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 base, size, result;
-    GameSceneCallContext scene;
-    GameGeometryCallContext child = *context;
-    FUNCTION_MARKER(0x800649E4u, "1.EXE");
-    w_u32(frame + 0x14u, context->return_address);
-    w_u32(frame + 0x10u, context->caller_s0);
-    scene.stack_pointer = frame;
-    scene.return_address = 0x800649F8u;
-    scene.caller_s0 = context->caller_s0;
-    base = sub_80069B38(1u, &scene);
-    size = 0x801FFC00u - base;
-    w_u32(0x800A8668u, base);
-    if (size > 0xF0000u)
-        size = 0xF0000u;
-    scene.return_address = 0x80064A24u;
-    scene.caller_s0 = size;
-    base = sub_80069AD4(size, &scene);
-    child.stack_pointer = frame;
-    child.return_address = 0x80064A30u;
-    child.caller_s0 = scene.caller_s0;
-    result = sub_80064A44(base, child.caller_s0, &child);
-    context->return_address = r_u32(frame + 0x14u);
-    context->caller_s0 = r_u32(frame + 0x10u);
-    return result;
-}
-
-uint32 sub_8005AAE0(void)
-{
-    uint32 table, header, tag, pointer, index;
-    uint32 result = 0x41u;
-    FUNCTION_MARKER(0x8005AAE0u, "1.EXE");
-    table = r_u32(0x800A62F4u);
-    header = r_u32(0x800A62ECu);
-    tag = r_u32(table);
-    index = (uint32)(sint32)(sint16)r_u16(header + 0x2Cu);
-    if (tag == 0x41u)
-    {
-        pointer = r_u32(table + (index << 3) + 0x14u);
-        for (index = 0u; index < 4u; ++index)
-        {
-            w_u32(pointer + 4u, (uint32)r_u16(pointer + 4u) | 0x78190000u);
-            result = index + 1u < 4u;
-            pointer += 0x20u;
-        }
-    }
-    return result;
-}
-
-uint32 sub_80021200(uint32 resource)
-{
-    uint32 pointer = 0x800C15CCu;
-    uint32 flags, base, entry, count, offset, index, result, word;
-    FUNCTION_MARKER(0x80021200u, "1.EXE");
-    for (index = 0u; index < 500u; ++index)
-    {
-        w_u32(pointer, 0u);
-        pointer -= 4u;
-    }
-    flags = r_u32(resource + 4u);
-    base = resource + 0xCu;
-    entry = resource + 0x14u;
-    count = r_u32(resource + 8u);
-    if ((flags & 1u) == 0u)
-    {
-        offset = r_u32(resource + 0xCu);
-        w_u32(resource + 4u, flags | 1u);
-        w_u32(0x800A7E08u, base);
-        w_u32(resource + 0xCu, base + offset);
-        w_u32(0x800A9A44u, count);
-        pointer = 0x800C0E00u;
-        for (index = 0u; index < count; ++index)
-        {
-            offset = r_u32(entry);
-            w_u32(entry, base + offset);
-            w_u32(pointer, entry);
-            pointer += 4u;
-            entry += 8u;
-        }
-    }
-    else
-    {
-        w_u32(0x800A7E08u, base);
-        w_u32(0x800A9A44u, count);
-        pointer = 0x800C0E00u;
-        for (index = 0u; index < count; ++index)
-        {
-            w_u32(pointer, entry);
-            pointer += 4u;
-            entry += 8u;
-        }
-    }
-    result = r_u32(base);
-    word = r_u32(base + 4u);
-    w_u32(0x800A9A7Cu, result);
-    w_u32(0x800A84D8u, word);
-    return result;
-}
 
 uint32 sub_8005A8F0(GameGeometryCallContext *context)
 {
@@ -1084,17 +610,17 @@ uint32 sub_80059A88(uint32 radius, uint32 angle)
     angle <<= 7;
     w_u8(pointer + 6u, color);
     phase = (angle & 0xFFFu) << 1;
-    value = (uint32)(sint32)(sint16)r_u16(0x800102E0u + phase) * radius;
+    value = (uint32)game_sine[phase >> 1] * radius;
     pointer = r_u32(0x800A7434u);
     w_u16(pointer + 8u, (uint32)((sint32)value / 4096) + 187u);
-    value = (uint32)(sint32)(sint16)r_u16(0x80010AE0u + phase) * radius;
+    value = (uint32)game_cosine[phase >> 1] * radius;
     w_u16(pointer + 10u, (uint32)((sint32)value / 4096) + 120u);
     next = ((angle + 128u) & 0xFFFu) << 1;
-    value = (uint32)(sint32)(sint16)r_u16(0x800102E0u + next) * radius;
+    value = (uint32)game_sine[next >> 1] * radius;
     w_u16(pointer + 12u, (uint32)((sint32)value / 4096) + 187u);
-    value = (uint32)(sint32)(sint16)r_u16(0x80010AE0u + next) * radius;
+    value = (uint32)game_cosine[next >> 1] * radius;
     value = (uint32)((sint32)value / 4096) + 120u;
-    table = r_u32(0x800A9A74u);
+    table = game_display.ordering;
     w_u16(pointer + 14u, value);
     w_u16(pointer + 16u, 187u);
     w_u16(pointer + 20u, 187u);
@@ -1123,54 +649,29 @@ uint32 sub_80059C2C(GameGeometryCallContext *context)
     uint32 result, mode;
     GameSceneCallContext scene;
     GameGeometryCallContext child = *context;
-    GameRenderCallContext render;
     FUNCTION_MARKER(0x80059C2Cu, "1.EXE");
     w_u32(frame + 0x24u, context->return_address);
     w_u32(frame + 0x20u, context->caller_s0);
     scene.stack_pointer = frame;
     scene.return_address = 0x80059C40u;
     scene.caller_s0 = context->caller_s0;
-    sub_80064334(1u, &scene);
+    initialize_lighting(1u);
     SetDispMask(1);
     child.stack_pointer = frame;
     child.caller_s0 = 0u;
     do
     {
-        w_u32(frame + 0x10u, 0xFFFFFF60u);
-        w_u32(frame + 0x14u, 0xFFFFFF88u);
-        w_u32(frame + 0x18u, 320u);
-        result = r_u32(0x800A9A74u);
-        w_u32(frame + 0x1Cu, 256u);
-        child.return_address = 0x80059C8Cu;
-        sub_80020C60(0u, result + 0x258u, 0xFFFFFFu, 1u, &child);
-        render.stack_pointer = frame;
-        render.return_address = 0x80059C94u;
-        render.caller_s0 = child.caller_s0;
-        render.caller_s1 = child.caller_s1;
-        render.caller_s2 = child.caller_s2;
-        render.caller_s3 = child.caller_s3;
-        render.caller_s4 = child.caller_s4;
-        render.caller_s5 = child.caller_s5;
-        render.caller_s6 = child.caller_s6;
-        render.caller_s7 = child.caller_s7;
-        sub_800643EC(&render);
-        child.caller_s0 = render.caller_s0;
-        child.caller_s1 = render.caller_s1;
-        child.caller_s2 = render.caller_s2;
-        child.caller_s3 = render.caller_s3;
-        child.caller_s4 = render.caller_s4;
-        child.caller_s5 = render.caller_s5;
-        child.caller_s6 = render.caller_s6;
-        child.caller_s7 = render.caller_s7;
+        queue_blended_tile(150, 0xFFFFFFu, 1, -160, -120, 320, 256);
+        update_lighting();
         mode = r_u32(0x800A9D60u) == 1u ? 2u : 0u;
         ++child.caller_s0;
         child.return_address = 0x80059CB4u;
-        sub_8001FF7C(mode, &child);
-        sub_8001F850();
+        present_frame(mode);
+        clear_actor_draws();
     } while ((sint32)child.caller_s0 < 2);
     scene.return_address = 0x80059CD0u;
     scene.caller_s0 = child.caller_s0;
-    result = sub_80064334(0u, &scene);
+    result = initialize_lighting(0u);
     context->caller_s1 = child.caller_s1;
     context->caller_s2 = child.caller_s2;
     context->caller_s3 = child.caller_s3;
@@ -1183,95 +684,10 @@ uint32 sub_80059C2C(GameGeometryCallContext *context)
     return result;
 }
 
-uint32 sub_80035A08(uint32 channel, uint32 pitch, uint32 volume, uint32 mode, GameGeometryCallContext *context)
-{
-    uint32 frame = context->stack_pointer - 0x18u;
-    uint32 index, offset, source, word, scaled, value, result;
-    GameGeometryCallContext child = *context;
-    FUNCTION_MARKER(0x80035A08u, "1.EXE");
-    w_u32(frame + 0x14u, context->return_address);
-    w_u32(frame + 0x10u, context->caller_s0);
-    for (;;)
-    {
-        value = (uint32)r_u16(0x800A5C54u) + 1u;
-        w_u16(0x800A5C54u, value);
-        if ((sint16)value == 14)
-            w_u16(0x800A5C54u, 0u);
-        word = (uint32)(sint32)(sint16)r_u16(0x800A56AEu);
-        index = (uint32)(sint32)(sint16)r_u16(0x800A5C54u);
-        if (word == index)
-            continue;
-        if ((uint32)(sint32)(sint16)r_u16(0x800A5C44u) == index)
-            continue;
-        if ((uint32)(sint32)(sint16)r_u16(0x800A56ACu) == index)
-            continue;
-        word = (uint32)(sint32)(sint16)r_u16(0x800A56B4u);
-        offset = index << 6;
-        if (word != index)
-            break;
-    }
-    source = (uint32)((sint32)(channel << 16) >> 13);
-    w_u32(0x800BBF00u + offset, 0x93u);
-    w_u16(0x800BBF10u + offset, pitch);
-    word = r_u32(0x800A7FC0u + source);
-    w_u32(0x800BBF1Cu + offset, word);
-    word = r_u32(0x800A7FC0u + source);
-    w_u32(0x800BBEFCu + offset, 1u << (index & 31u));
-    w_u32(0x800BBF18u + offset, word);
-    if (mode != 0u)
-    {
-        w_u16(0x800BBF04u + offset, 0u);
-        w_u16(0x800BBF06u + offset, 0u);
-        child.stack_pointer = frame;
-        child.return_address = 0x80035B1Cu;
-        sub_80035CD0(mode, index);
-        offset = (uint32)(sint32)(sint16)r_u16(0x800A5C54u) << 6;
-        value = (uint32)(sint32)(sint16)r_u16(0x800BBF04u + offset);
-        w_u16(0x800BBF04u + offset, (sint32)value < 0x4000 ? value * 3u : 0x3FFFu);
-        offset = (uint32)(sint32)(sint16)r_u16(0x800A5C54u) << 6;
-        value = (uint32)(sint32)(sint16)r_u16(0x800BBF06u + offset);
-        w_u16(0x800BBF06u + offset, (sint32)value < 0x4000 ? value * 3u : 0x3FFFu);
-    }
-    else
-    {
-        value = (uint32)(sint32)(sint16)r_u16(0x800A9D6Cu);
-        scaled = (value << 14) - value;
-        scaled = (uint32)((sint32)scaled / 16384) * (volume & 255u);
-        scaled = (uint32)((sint32)scaled / 256);
-        w_u16(0x800BBF04u + offset, scaled);
-        w_u16(0x800BBF06u + offset, scaled);
-    }
-    index = (uint32)(sint32)(sint16)r_u16(0x800A5C54u);
-    offset = index << 6;
-    value = r_u16(0x800BBF04u + offset);
-    w_u16(0x800A7C08u + (index << 2), value);
-    value = r_u16(0x800BBF06u + offset);
-    w_u16(0x800A7C0Au + (index << 2), value);
-    SpuSetVoiceAttr((SpuVoiceAttr *)psx_addr(0x800BBEFCu + offset, sizeof(SpuVoiceAttr)));
-    index = (uint32)(sint32)(sint16)r_u16(0x800A5C54u);
-    SpuSetReverbVoice(r_u8(0x800A7E34u + index) != 0u, 1u << (index & 31u));
-    index = (uint32)(sint32)(sint16)r_u16(0x800A5C54u);
-    child.caller_s0 = 1u;
-    SpuSetKey(0, 1u << (index & 31u));
-    index = (uint32)(sint32)(sint16)r_u16(0x800A5C54u);
-    SpuSetKey(1, child.caller_s0 << (index & 31u));
-    result = (uint32)(sint32)(sint16)r_u16(0x800A5C54u);
-    context->caller_s1 = child.caller_s1;
-    context->caller_s2 = child.caller_s2;
-    context->caller_s3 = child.caller_s3;
-    context->caller_s4 = child.caller_s4;
-    context->caller_s5 = child.caller_s5;
-    context->caller_s6 = child.caller_s6;
-    context->caller_s7 = child.caller_s7;
-    context->return_address = r_u32(frame + 0x14u);
-    context->caller_s0 = r_u32(frame + 0x10u);
-    return result;
-}
-
 uint32 sub_8003C6D8(uint32 language, GameGeometryCallContext *context)
 {
     uint32 frame = context->stack_pointer - 0x50u;
-    uint32 stage, first, second, third, fourth, result, offset, base;
+    uint32 stage, first, second, third, fourth, result, offset, base, file_bytes = 0;
     GameGeometryCallContext child = *context;
     GameSceneCallContext scene;
     FUNCTION_MARKER(0x8003C6D8u, "1.EXE");
@@ -1304,8 +720,8 @@ uint32 sub_8003C6D8(uint32 language, GameGeometryCallContext *context)
         scene.caller_s0 = child.caller_s0;
         child.caller_s3 = sub_8005A4D8(child.caller_s0, &scene);
         child.caller_s0 = scene.caller_s0;
-        scene.return_address = stage == 0u ? 0x8003C768u : 0x8003C7D8u;
-        base = stage == 0u ? sub_80069B38(child.caller_s3, &scene) : sub_80069AD4(child.caller_s3, &scene);
+        file_bytes = child.caller_s3;
+        base = stage == 0u ? clear_scene_workspace(child.caller_s3) : reserve_scene_space(child.caller_s3);
         child.caller_s0 = scene.caller_s0;
         if (stage == 0u)
             w_u32(0x800A62F0u, base);
@@ -1322,18 +738,26 @@ uint32 sub_8003C6D8(uint32 language, GameGeometryCallContext *context)
         }
     }
     base = child.caller_s0;
-    offset = (r_u32(base) + 1u) << 2;
+    if (!base || file_bytes < 24u)
+        abort();
+    uint32 sections = r_u32(base);
+    if (sections < 5u || sections >= file_bytes / 4u)
+        abort();
+    offset = (sections + 1u) << 2;
     first = r_u32(base + 4u);
     second = r_u32(base + 8u);
     third = r_u32(base + 12u);
-    w_u32(0x800A62ECu, base + offset + first);
-    w_u32(0x800A62E8u, base + offset + first);
-    w_u32(0x800A62F4u, base + offset + first + second);
-    result = first + second + third;
     fourth = r_u32(base + 16u);
-    w_u32(0x800A62F8u, base + offset + result);
+    uint32 fifth = r_u32(base + 20u);
+    if ((uint64)offset + first + second + third + fourth + fifth > file_bytes)
+        abort();
+    uint32 directory = base + offset + first;
+    uint8 *data = psx_addr(directory, second + third + fourth + fifth);
+    bind_scene_models(data, second, third);
+    result = first + second + third;
+    bind_map_objects(data + second + third, fourth, base + offset + result);
     result += fourth;
-    w_u32(0x800A6300u, base + offset + result);
+    bind_collision_shapes(data + second + third + fourth, fifth);
     context->caller_s4 = child.caller_s4;
     context->caller_s5 = child.caller_s5;
     context->caller_s6 = child.caller_s6;
@@ -1446,17 +870,15 @@ uint32 sub_8003BA80(uint32 mission, uint32 allocation, uint32 loading, GameGeome
     }
     if (child.caller_s3 == child.caller_s2)
     {
-        scene.return_address = 0x8003BCC8u;
         scene.caller_s0 = child.caller_s0;
-        result = sub_80069AD4(child.caller_s0, &scene);
+        result = reserve_scene_space(child.caller_s0);
         child.caller_s0 = scene.caller_s0;
         w_u32(0x800A62FCu, result);
     }
     if (child.caller_s3 == 0u)
     {
-        scene.return_address = 0x8003BCE0u;
         scene.caller_s0 = child.caller_s0;
-        result = sub_80069B38(child.caller_s0, &scene);
+        result = clear_scene_workspace(child.caller_s0);
         child.caller_s0 = scene.caller_s0;
         w_u32(0x800A62FCu, result);
     }
@@ -1477,6 +899,7 @@ uint32 sub_8003BA80(uint32 mission, uint32 allocation, uint32 loading, GameGeome
         child.return_address = 0x8003BD44u;
         sub_8003BF34(frame + 0x10u, &child);
     }
+    mission_file_bytes = child.caller_s0;
     result = r_u8(r_u32(0x800A62FCu));
     context->caller_s5 = child.caller_s5;
     context->caller_s6 = child.caller_s6;

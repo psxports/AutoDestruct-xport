@@ -1,87 +1,90 @@
+#include "actor_contacts.h"
+#include "sinking.h"
+#include "sound_voices.h"
+#include "collision_shapes.h"
+#include "camera_view.h"
+#include "scene_actors.h"
+#include "map_objects.h"
+#include "game_random.h"
+#include "game_time.h"
+#include "game_trig.h"
 #include "native_call_dispatch.h"
 
-uint32 sub_800689DC(uint32 record, uint32 base_x, uint32 base_z)
+uint32 sub_800689DC(const MAP_EFFECT *record, uint32 base_x, uint32 base_z)
 {
-    uint32 object, index, models, flags, model, result;
+    uint32 object, index, flags, model, result;
     FUNCTION_MARKER(0x800689DC, "1.EXE");
-    object = (uint32)draft_call_adapter(0x800226E4, 56);
-    w_u32(object + 20, base_x + (r_u32(record) & 0xFFF));
-    w_u32(object + 28, base_z + ((r_u32(record) >> 12) & 0xFFF));
-    w_u32(object + 24, 0 - (uint32)r_u16(record + 4));
-    index = r_u8(record + 11);
-    models = r_u32(0x800A8FD8);
+    object = create_model_actor(56);
+    w_u32(object + 20, base_x + (record->position & 0xFFF));
+    w_u32(object + 28, base_z + ((record->position >> 12) & 0xFFF));
+    w_u32(object + 24, 0 - (uint32)(uint16)(record->orientation));
+    index = (uint8)(record->links >> 24);
     flags = r_u8(object + 14);
-    model = r_u16(models + 2 * index);
+    model = map_effect_model(index);
     w_u8(object + 14, flags | 2);
     flags = r_u8(object + 14);
     w_u8(object + 34, 17);
     w_u32(object, 0x80068AD0);
     w_u16(object + 32, model);
     w_u8(object + 14, flags | 0x20);
-    w_u32(object + 16, sub_80069A50() & 0x7FF);
-    result = sub_800551CC((r_u32(record + 4) >> 14) & 0xF80, object + 36);
-    w_u32(object + 8, record);
+    w_u32(object + 16, game_random() & 0x7FF);
+    result = make_yaw_rotation((record->orientation >> 14) & 0xF80, object + 36);
+    w_u32(object + 8, map_effect_id(record));
     return result;
 }
 
 uint32 sub_80068AD0(uint32 object)
 {
-    uint32 record, phase, packed, tick, mark, angles, result;
+    uint32 record, phase, packed, tick, result;
     FUNCTION_MARKER(0x80068AD0, "1.EXE");
     record = r_u32(object + 8);
     phase = r_u32(object + 16);
-    packed = r_u32(record + 4);
-    tick = r_u32(0x800A9010);
-    mark = draft_scratch_mark();
-    angles = draft_scratch_adapter(6);
-    w_u16(angles + 2, (packed >> 21) & 31);
-    packed = (uint32)r_s16(0x80010AE0 + 2 * (phase & 0xFFF));
-    w_u16(angles + 4, 0);
-    w_u16(angles, (uint32)((sint32)packed >> 4));
-    result = sub_80055288(angles, object + 36);
+    packed = map_effect(record)->orientation;
+    tick = frame_ticks;
+    uint32 yaw = (packed >> 21) & 31;
+    uint32 pitch = (uint32)((sint32)game_cosine[phase & 0xFFF] >> 4);
+    result = make_pitch_yaw_rotation(pitch, yaw, object + 36);
     w_u32(object + 16, phase + ((tick << 3) & 0xFFF));
-    draft_scratch_release(mark);
     return result;
 }
 
-uint32 sub_8006909C(uint32 record, uint32 base_x, uint32 base_z)
+uint32 sub_8006909C(const MAP_EFFECT *record, uint32 base_x, uint32 base_z)
 {
-    uint32 object, index, models, flags, model, packed, x, y, z, result;
+    const COLLISION_SHAPE *models;
+    uint32 object, index, flags, model, packed, x, y, z, result;
     FUNCTION_MARKER(0x8006909C, "1.EXE");
-    object = (uint32)draft_call_adapter(0x800226E4, 88);
-    w_u32(object + 20, base_x + (r_u32(record) & 0xFFF));
-    w_u32(object + 28, base_z + ((r_u32(record) >> 12) & 0xFFF));
-    w_u32(object + 24, 0 - (uint32)r_u16(record + 4));
-    index = r_u8(record + 11);
-    models = r_u32(0x800A8FD8);
+    object = create_model_actor(88);
+    w_u32(object + 20, base_x + (record->position & 0xFFF));
+    w_u32(object + 28, base_z + ((record->position >> 12) & 0xFFF));
+    w_u32(object + 24, 0 - (uint32)(uint16)(record->orientation));
+    index = (uint8)(record->links >> 24);
     flags = r_u8(object + 14);
-    model = r_u16(models + 2 * index);
+    model = map_effect_model(index);
     w_u8(object + 14, flags | 2);
     flags = r_u8(object + 14);
     w_u8(object + 34, 8);
     w_u32(object, 0x8006922C);
     w_u16(object + 32, model);
     w_u8(object + 14, flags | 0x20);
-    sub_800551CC((r_u32(record + 4) >> 14) & 0xF80, object + 36);
+    make_yaw_rotation((record->orientation >> 14) & 0xF80, object + 36);
     x = r_u32(object + 20);
     z = r_u32(object + 28);
-    w_u32(object + 8, record);
+    w_u32(object + 8, map_effect_id(record));
     w_u32(object + 16, 0x800910B4);
     w_u16(object + 60, 0);
     w_u16(object + 54, (uint32)((sint32)x >> 12) + 80 * (uint32)((sint32)z >> 12));
-    packed = r_u32(record + 4);
+    packed = record->orientation;
     x = r_u32(object + 20);
     y = r_u32(object + 24);
     w_u16(object + 64, 0);
     w_u32(object + 80, y);
     model = r_u16(object + 32);
     w_u32(object + 76, x);
-    models = r_u32(0x800A8548);
     w_u16(object + 62, (packed >> 14) & 0xF80);
-    index = r_u8(models + model);
-    models = r_u32(0x800A90AC) + 40 * index;
+    index = collision_shape_id(model);
+    models = collision_shape(index);
     z = r_u32(object + 28);
-    result = r_u16(models + 32);
+    result = (uint16)models->height;
     w_u16(object + 56, 0);
     result = (uint32)((sint32)(result << 16) >> 17);
     w_u32(object + 84, z - 30 + result);
@@ -96,48 +99,45 @@ uint32 sub_8006922C(uint32 object)
         w_u32(object, 0x800692B0);
         w_u16(object + 58, 1);
         w_u16(object + 56, 0);
-        draft_call_adapter(0x80035A08, 48, 2048, 128, object + 20, 1);
+        sound_play(48, 2048, 128, object + 20);
     }
-    return sub_80029970(object, 1, 7, 0, object + 20);
+    return queue_actor_contact(object, 1, 7, 0, object->draw.position);
 }
 
 uint32 sub_800692B0(uint32 object)
 {
-    uint32 mark, offset, model, index, height, phase, player;
+    uint32 model, index, height, phase;
+    ACTOR *player;
     FUNCTION_MARKER(0x800692B0, "1.EXE");
     if (r_u16(object + 56))
     {
         w_u16(object + 58, 1);
         w_u16(object + 56, 0);
-        draft_call_adapter(0x80035A08, 48, 2048, 128, object + 20, 1);
+        sound_play(48, 2048, 128, object + 20);
     }
     model = r_u16(object + 32);
-    index = r_u8(r_u32(0x800A8548) + model);
-    height = r_u16(r_u32(0x800A90AC) + 40 * index + 32);
+    index = collision_shape_id(model);
+    height = (uint16)collision_shape(index)->height;
     height = (uint32)((sint32)(height << 16) >> 17);
-    mark = draft_scratch_mark();
-    offset = draft_scratch_adapter(8);
-    w_u16(offset, 0);
-    w_u16(offset + 2, 0);
-    w_u16(offset + 4, 30 - height);
-    sub_80055288(object + 60, object + 36);
-    sub_80031CE8(object + 36, object + 76, offset, object + 20);
+    SHORT_POINT offset = {{0, 0, (sint16)(30 - height), 0}};
+    make_pitch_yaw_rotation(r_u16(object + 60), r_u16(object + 62), object + 36);
+    transform_short_point(object + 36, object + 76, &offset, object + 20);
     if (r_s16(object + 58) == 1)
     {
-        phase = r_u16(object + 60) - 20 * r_u32(0x800A9010);
+        phase = r_u16(object + 60) - 20 * frame_ticks;
         w_u16(object + 60, phase);
         if ((sint16)phase < -1024)
         {
             w_u16(object + 60, 0xFC00);
-            player = r_u32(0x800A9A58);
-            phase = sub_80069BE0(r_u32(object + 20) - r_u32(player + 20), r_u32(object + 28) - r_u32(player + 28));
+            player = scene_actors.camera_target;
+            phase = vector_length(r_u32(object + 20) - player->draw.position[0], r_u32(object + 28) - player->draw.position[2]);
             if ((sint32)phase >= 1001)
                 w_u16(object + 58, 2);
         }
     }
     else
     {
-        phase = r_u16(object + 60) + 20 * r_u32(0x800A9010);
+        phase = r_u16(object + 60) + 20 * frame_ticks;
         w_u16(object + 60, phase);
         if ((sint16)phase > 0)
         {
@@ -146,36 +146,34 @@ uint32 sub_800692B0(uint32 object)
             w_u16(object + 58, 0);
         }
     }
-    draft_scratch_release(mark);
-    return sub_80029970(object, 1, 7, 0, object + 20);
+    return queue_actor_contact(object, 1, 7, 0, object->draw.position);
 }
 
-uint32 sub_8006946C(uint32 record, uint32 base_x, uint32 base_z)
+uint32 sub_8006946C(const MAP_EFFECT *record, uint32 base_x, uint32 base_z)
 {
-    uint32 object, index, models, flags, model, x, z;
+    uint32 object, index, flags, model, x, z;
     FUNCTION_MARKER(0x8006946C, "1.EXE");
-    object = (uint32)draft_call_adapter(0x800226E4, 84);
-    w_u32(object + 20, base_x + (r_u32(record) & 0xFFF));
-    w_u32(object + 28, base_z + ((r_u32(record) >> 12) & 0xFFF));
-    w_u32(object + 24, 0 - (uint32)r_u16(record + 4));
-    index = r_u8(record + 11);
-    models = r_u32(0x800A8FD8);
+    object = create_model_actor(84);
+    w_u32(object + 20, base_x + (record->position & 0xFFF));
+    w_u32(object + 28, base_z + ((record->position >> 12) & 0xFFF));
+    w_u32(object + 24, 0 - (uint32)(uint16)(record->orientation));
+    index = (uint8)(record->links >> 24);
     flags = r_u8(object + 14);
-    model = r_u16(models + 2 * index);
+    model = map_effect_model(index);
     w_u8(object + 14, flags | 2);
     flags = r_u8(object + 14);
     w_u8(object + 34, 17);
     w_u32(object, 0x800695C0);
     w_u16(object + 32, model);
     w_u8(object + 14, flags | 0x20);
-    sub_800551CC((r_u32(record + 4) >> 14) & 0xF80, object + 36);
+    make_yaw_rotation((record->orientation >> 14) & 0xF80, object + 36);
     x = r_u32(object + 20);
     z = r_u32(object + 28);
-    w_u32(object + 8, record);
+    w_u32(object + 8, map_effect_id(record));
     w_u32(object + 16, 0x800910B4);
     w_u16(object + 54, (uint32)((sint32)x >> 12) + 80 * (uint32)((sint32)z >> 12));
-    w_u16(object + 62, (r_u32(record + 4) >> 14) & 0xF80);
-    w_u16(object + 76, sub_80069A50());
+    w_u16(object + 62, (record->orientation >> 14) & 0xF80);
+    w_u16(object + 76, game_random());
     w_u16(object + 78, 0xFFFF);
     w_u16(object + 80, 3);
     w_u16(object + 56, 0);
@@ -188,38 +186,38 @@ uint32 sub_800695C0(uint32 object)
 {
     uint32 length, remaining, phase, mode, sine, cosine, x, z;
     FUNCTION_MARKER(0x800695C0, "1.EXE");
-    if (r_u32(0x800A9A38) != 3)
+    if (map_objects.number != 3)
     {
         if (r_u8(object + 14) & 1)
-            sub_800369E0(object + 20, object + 78, 1024, 69);
+            sound_start_loop(object, &object->voice, 1024, 69);
         else
-            sub_80036CFC(object + 78);
+            sound_stop_loop(&object->voice);
     }
     if (r_u8(object + 12) < 4)
         return 1;
     if (r_u16(object + 56))
     {
-        length = sub_80069BE0((uint32)r_s16(object + 68), (uint32)r_s16(object + 72));
+        length = vector_length((uint32)r_s16(object + 68), (uint32)r_s16(object + 72));
         remaining = r_u16(object + 80) - 1;
         mode = (sint32)length > r_s16(object + 82);
         w_u16(object + 80, remaining);
         if (mode && !(uint16)remaining)
         {
-            sub_80054934(object, 4);
-            sub_800652C0(r_u32(object + 8));
-            return sub_8002289C(object);
+            start_sinking(object, 4);
+            disable_map_effect(r_u32(object + 8));
+            return deactivate_actor(object);
         }
         w_u16(object + 56, 0);
     }
     else
-        sub_80029970(object, 1, 7, 0, object + 20);
-    phase = r_u16(object + 76) + (r_u32(0x800A9010) << 4);
-    mode = r_u32(0x800A9A38);
+        queue_actor_contact(object, 1, 7, 0, object->draw.position);
+    phase = r_u16(object + 76) + (frame_ticks << 4);
+    mode = map_objects.number;
     w_u16(object + 76, phase);
-    sine = (uint32)(r_s16(0x800102E0 + 2 * (phase & 0xFFF)) >> 6);
+    sine = (uint32)(game_sine[phase & 0xFFF] >> 6);
     phase = r_u16(object + 76);
-    cosine = (uint32)(r_s16(0x80010AE0 + 2 * (phase & 0xFFF)) >> 7);
+    cosine = (uint32)(game_cosine[phase & 0xFFF] >> 7);
     x = mode == 1 ? cosine : sine;
     z = mode == 1 ? sine : cosine;
-    return (uint32)draft_call_adapter(0x80054D38, x, (uint32)r_s16(object + 62), z, object + 36);
+    return (uint32)make_scene_rotation(x, (uint32)r_s16(object + 62), z, object + 36);
 }

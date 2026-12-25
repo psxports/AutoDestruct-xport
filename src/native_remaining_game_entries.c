@@ -1,17 +1,10 @@
+#include "mission.h"
+#include "sprite_effects.h"
+#include "scene_models.h"
+#include "game_random.h"
+#include "game_trig.h"
 #include "native_call_dispatch.h"
 #include <string.h>
-
-uint32 sub_80035730(void)
-{
-    FUNCTION_MARKER(0x80035730, "1.EXE");
-    return sub_800205C8(1, 32, 1);
-}
-
-uint32 sub_800375CC(void)
-{
-    FUNCTION_MARKER(0x800375CC, "1.EXE");
-    return sub_800899C0(0, 1);
-}
 
 uint32 sub_80059A48(uint32 progress)
 {
@@ -30,7 +23,7 @@ uint32 sub_80031F20(void)
     uint32 mode, flags;
     FUNCTION_MARKER(0x80031F20, "1.EXE");
     mode = r_u32(0x800A854C);
-    flags = r_u32(0x800A7C6C);
+    flags = player_credits;
     return (mode << 17) | flags;
 }
 
@@ -44,9 +37,9 @@ uint32 sub_800623B0(uint32 object)
 {
     uint32 count, model;
     FUNCTION_MARKER(0x800623B0, "1.EXE");
-    count = (sub_80069A50() & 3) + 1;
-    model = (uint32)r_s16(r_u32(0x800A62EC) + 76);
-    return sub_800623F8(object, model, 0x4000, count, 0);
+    count = (game_random() & 3) + 1;
+    model = (uint32)scene_model_id(38);
+    return emit_ground_debris(object, model, 0x4000, count, 0);
 }
 
 uint32 sub_8005A08C(uint32 filename)
@@ -94,24 +87,6 @@ uint32 sub_8003C580(uint32 bytes, uint32 count)
     return result;
 }
 
-uint32 sub_8003D0D4(uint32 destination, uint32 value)
-{
-    FUNCTION_MARKER(0x8003D0D4, "1.EXE");
-    if ((sint32)value > 0)
-    {
-        --value;
-        w_u16(destination, value);
-    }
-    return value;
-}
-
-// Recovered entry 8003D0BC supplies the counter loaded before the exported tail
-uint32 decrement_weapon_stock(uint32 weapon)
-{
-    uint32 counter = 0x800A5EAC + ((uint32)(sint32)(sint16)weapon << 1);
-    return sub_8003D0D4(counter, (uint32)r_s16(counter));
-}
-
 uint32 sub_80055A44(uint32 matrix, uint32 product)
 {
     uint32 result;
@@ -129,9 +104,9 @@ uint32 sub_80055A44(uint32 matrix, uint32 product)
 uint32 build_scaled_yaw_matrix(uint32 angle, uint32 matrix, uint32 scale)
 {
     uint32 offset = (angle & 4095) << 1;
-    uint32 sine = (uint32)r_s16(0x80010AE0 + offset);
+    uint32 sine = (uint32)game_cosine[offset >> 1];
     uint32 product = sine * r_u32(scale);
-    uint32 cosine = (uint32)r_s16(0x800102E0 + offset);
+    uint32 cosine = (uint32)game_sine[offset >> 1];
     w_u16(matrix, (uint32)((sint32)product >> 12));
     product = cosine * r_u32(scale + 8);
     w_u16(matrix + 4, (uint32)((sint32)product >> 12));

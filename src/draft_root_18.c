@@ -1,3 +1,7 @@
+#include "player_state.h"
+#include "sound_voices.h"
+#include "model_render.h"
+#include "game_trig.h"
 #include "draft_signatures.h"
 #include <stdlib.h>
 
@@ -25,7 +29,7 @@ uint32 sub_80024C9C(uint32 object)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
-    int32 maximum = r_s32(0x800A8538);
+    int32 maximum = (sint32)player_state.speed_limit;
     int32 sign = r_s8(object + 581), speed = r_s32(object + 472);
     int32 difference = draft18_wrapsub(maximum, speed), segment = maximum / 6, input = 0, value, temp, divisor, biased;
     uint32 index, target, counter, flags, boost, sound;
@@ -44,7 +48,7 @@ uint32 sub_80024C9C(uint32 object)
             input = 0;
         if (input >= 5)
             w_u32(0x800A5758u, 1);
-        segment = (int32)r_u32(0x800A8538u) / 6;
+        segment = (int32)player_state.speed_limit / 6;
         if (!input)
             w_u32(object + 484, 0);
         w_u8(object + 580, 1);
@@ -129,7 +133,7 @@ uint32 sub_80024C9C(uint32 object)
     {
         if ((int16)draft_call_adapter(0x80037BB8u) == 3 && !(r_u32(0x800A8398u) & 1) && (uint8)draft_call_adapter(0x80037D14u) >= 201)
             sign = -1;
-        maximum = (int32)r_u32(0x800A8538u);
+        maximum = (int32)player_state.speed_limit;
         segment = maximum / 6;
         w_u8(object + 580, 1);
         if (segment)
@@ -149,7 +153,7 @@ uint32 sub_80024C9C(uint32 object)
         }
         else
             w_u32(object + 484, 0);
-        difference = draft18_wrapsub((int32)r_u32(0x800A8538u), (int32)r_u32(object + 472));
+        difference = draft18_wrapsub((int32)player_state.speed_limit, (int32)r_u32(object + 472));
         index = (uint32)(int32)(int8)(r_u8(object + 580) + 1);
         target = index < 8 ? r_u32(0x80010048u + 4 * index) : 0x80025388u;
         switch (target)
@@ -223,62 +227,70 @@ uint32 sub_80024C9C(uint32 object)
     speed = (int32)r_u32(object + 472);
     temp = value < 0 ? (((speed / 14) >> 5) & 16383) + 1536 : (value ? 3584 - ((value >> 7) & 16383) : 1664) + (((speed / 14) >> 6) & 16383);
     speed = r_s32(object + 472);
-    maximum = r_s32(0x800A8538);
+    maximum = (sint32)player_state.speed_limit;
     if (maximum < speed)
     {
         w_u32(object + 484, 0);
         return draft_scratch_result(native_stack_mark, (uint64)(1));
     }
     value = (int32)(5u * r_u32(object + 484)) / 3;
-    sound = (uint32)r_s16(0x800A56AE);
+    sound = vehicle_audio.engine;
     w_u32(object + 484, value);
-    sub_80036188(sound, (uint32)(int16)temp);
-    return draft_scratch_result(native_stack_mark, (uint64)(sub_800361FC((uint32)r_s16(0x800A5C44u), (uint32)(((int32)r_u32(object + 472) / 14) >> 10))));
+    sound_set_pitch(sound, (uint32)(int16)temp);
+    return draft_scratch_result(native_stack_mark, (uint64)(sound_set_volume(vehicle_audio.road, (uint32)(((int32)r_u32(object + 472) / 14) >> 10))));
 
     draft_scratch_release(native_stack_mark);
 }
 
-uint32 sub_8001937C(uint32 packet, uint32 vertices, uint32 polygons, uint32 ot, uint32 unused_uv, uint32 depth, uint32 count, uint32 nextout)
+uint32 draw_split_flat_quads(uint32 packet, const MODEL_RENDER *render, const uint32 *polygons, uint32 count, const uint32 **nextout)
 {
-    uint32 native_stack_mark = draft_scratch_mark();
+    MODEL_VERTICES vertices = render->vertices;
+    uint32 ot = render->ordering;
+    uint32 depth = render->depth_bias;
 
-    uint32 pointer = polygons + 16, scratch = 0, indices[4], p, flag, area, entry, i, j, color, screen;
-    int32 a, b, c, d;
-    int left, right, top, bottom;
+    const MODEL_VERTEX *p;
+    MODEL_VERTEX scratch[14] = {0};
+    uint32 indices[4], flag, area, entry, i, j, color, corners[4];
     FUNCTION_MARKER(0x8001937Cu, "1.EXE");
     while (count)
     {
+        const LIT_QUAD *face = (const LIT_QUAD *)polygons;
+        polygons += 5;
         for (i = 0; i < 4; i++)
-            indices[i] = r_u16(pointer - 6 + 2 * i);
+        {
+            indices[i] = face->point[i];
+        }
         for (i = 0; i < 3; i++)
         {
-            p = vertices + 8 * indices[i];
-            xport_gte_write_data(2 * i, r_u32(p));
-            xport_gte_write_data(2 * i + 1, r_u32(p + 4));
+            p = model_vertex(vertices, indices[i]);
+            xport_gte_write_data(2 * i, p->words[0]);
+            xport_gte_write_data(2 * i + 1, p->words[1]);
         }
         // TODO Bind unsupported GTE commands through project fail-fast adapters
-        draft_gte_command_adapter(0x280030);
-        p = vertices + 8 * indices[3];
-        xport_gte_write_data(0, r_u32(p));
-        xport_gte_write_data(1, r_u32(p + 4));
+        xport_gte_execute(0x280030);
+        p = model_vertex(vertices, indices[3]);
+        xport_gte_write_data(0, p->words[0]);
+        xport_gte_write_data(1, p->words[1]);
         flag = draft_gte_control_adapter(31);
-        draft_gte_command_adapter(0x1400006);
+        xport_gte_execute(0x1400006);
         count--;
         area = xport_gte_read_data(24);
-        if ((int32)flag >= 0 && area + 1023 < 2047)
+        if ((sint32)flag >= 0 && area + 1023 < 2047)
         {
             for (i = 0; i < 3; i++)
+            {
                 w_u32(packet + 8 + 4 * i, xport_gte_read_data(12 + i));
-            draft_gte_command_adapter(0x180001);
-            p = vertices + 8 * r_u16(pointer - 8);
-            xport_gte_write_data(0, r_u32(p));
-            xport_gte_write_data(1, r_u32(p + 4));
+            }
+            xport_gte_execute(0x180001);
+            p = model_vertex(vertices, face->normal);
+            xport_gte_write_data(0, p->words[0]);
+            xport_gte_write_data(1, p->words[1]);
             w_u32(packet + 20, xport_gte_read_data(14));
-            draft_gte_command_adapter(0x168002E);
-            color = r_u32(pointer - 12);
+            xport_gte_execute(0x168002E);
+            color = face->color;
             xport_gte_write_data(6, color);
             entry = ot + 4 * depth + 4 * (xport_gte_read_data(7) >> 3);
-            draft_gte_command_adapter(0x108041B);
+            xport_gte_execute(0x108041B);
             w_u32(packet, (r_u32(entry) & 0xFFFFFF) | 0x05000000);
             w_u32(entry, (r_u32(entry) & 0xFF000000) | (packet & 0xFFFFFF));
             w_u32(packet + 4, xport_gte_read_data(22));
@@ -286,57 +298,28 @@ uint32 sub_8001937C(uint32 packet, uint32 vertices, uint32 polygons, uint32 ot, 
         }
         else
         {
-            // Keep projected corners beyond all subdivision vertices
-            if (!scratch)
-                scratch = draft_scratch_adapter(128);
-            for (i = 0; i < 3; i++)
-                w_u32(scratch + 112 + 4 * i, xport_gte_read_data(12 + i));
-            draft_gte_command_adapter(0x180001);
-            p = vertices + 8 * r_u16(pointer - 8);
-            xport_gte_write_data(0, r_u32(p));
-            xport_gte_write_data(1, r_u32(p + 4));
-            w_u32(scratch + 124, xport_gte_read_data(14));
-            left = right = top = bottom = 0;
-            for (i = 0; i < 4; i++)
+            read_projected_triangle(corners);
+            xport_gte_execute(0x180001);
+            p = model_vertex(vertices, face->normal);
+            xport_gte_write_data(0, p->words[0]);
+            xport_gte_write_data(1, p->words[1]);
+            corners[3] = xport_gte_read_data(14);
+            if (projected_visible(corners, 4))
             {
-                screen = r_u32(scratch + 112 + 4 * i);
-                a = (int16)screen;
-                b = (int16)(screen >> 16);
-                left |= a < 320;
-                right |= a > 0;
-                top |= b < 240;
-                bottom |= b > 0;
-            }
-            if (left && right && top && bottom)
-            {
-                xport_gte_write_data(6, r_u32(pointer - 12));
-                draft_gte_command_adapter(0x108041B);
-                for (j = 0; j < 3; j++)
+                xport_gte_write_data(6, face->color);
+                xport_gte_execute(0x108041B);
+                const MODEL_VERTEX *points[4];
+                for (j = 0; j < 4; ++j)
                 {
-                    a = r_s16(vertices + 8 * indices[0] + 2 * j);
-                    b = r_s16(vertices + 8 * indices[1] + 2 * j);
-                    c = r_s16(vertices + 8 * indices[2] + 2 * j);
-                    d = r_s16(vertices + 8 * indices[3] + 2 * j);
-                    w_u16(scratch + 2 * j, a);
-                    w_u16(scratch + 8 + 2 * j, (a + b) >> 1);
-                    w_u16(scratch + 16 + 2 * j, b);
-                    w_u16(scratch + 24 + 2 * j, (a + c) >> 1);
-                    w_u16(scratch + 32 + 2 * j, (c + b) >> 1);
-                    w_u16(scratch + 40 + 2 * j, (b + d) >> 1);
-                    w_u16(scratch + 48 + 2 * j, c);
-                    w_u16(scratch + 56 + 2 * j, (c + d) >> 1);
-                    w_u16(scratch + 64 + 2 * j, d);
+                    points[j] = model_vertex(vertices, indices[j]);
                 }
-                packet = sub_8001DDA4(scratch + 112, packet, ot, scratch, depth);
+                build_quad_grid(scratch, points);
+                packet = subdivide_two_sided_flat_quad(packet, ot, scratch, depth);
             }
         }
-        pointer += 20;
-        polygons += 20;
     }
-    w_u32(nextout, polygons);
-    return draft_scratch_result(native_stack_mark, (uint64)(packet));
-
-    draft_scratch_release(native_stack_mark);
+    *nextout = polygons;
+    return packet;
 }
 
 #define D18_GP(o) (0x800A5628u + (o))
@@ -429,10 +412,10 @@ uint32 sub_800788D4(uint32 a0, uint32 a1, uint32 a2, uint32 a3, uint32 keys, uin
             w_u32(D18_GP(0x2440), v);
             w_u32(D18_GP(0x24A8), 0);
             if ((a0 || a1) && !r_u32(D18_GP(0x2494)) && (int32)a2 <= 0 && !sub_800330D4())
-                draft_call_adapter(0x80035A08u, 30u, 2048u, 255u, 0u, 0u);
+                sound_play(30u, 2048u, 255u, NULL);
             w_u32(D18_GP(0x2498), 0);
             w_u32(D18_GP(0x2EB8), 2048);
-            offset = (uint32)((int32)((uint32)(r_s16(0x800112E0u) >> 4) * r_u32(D18_GP(0x2490))) >> 16);
+            offset = (uint32)((int32)((uint32)(game_sine[2048] >> 4) * r_u32(D18_GP(0x2490))) >> 16);
             w_u32(D18_GP(0x4740), r_u32(D18_GP(0x4740)) - offset);
             if ((int32)a2 <= 0 && (int16)draft_call_adapter(0x80037BB8u) != -1)
                 draft_call_adapter(0x800440E0u, a0, a1, (uint32)draw_y);

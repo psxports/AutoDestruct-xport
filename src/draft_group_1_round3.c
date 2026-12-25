@@ -1,3 +1,23 @@
+#include "player_state.h"
+#include "mission.h"
+#include "guidance.h"
+#include "weapons.h"
+#include "actor_contacts.h"
+#include "sinking.h"
+#include "sound_voices.h"
+#include "sound_bank.h"
+#include "sprite_effects.h"
+#include "collision_shapes.h"
+#include "scene_lighting.h"
+#include "camera_view.h"
+#include "scene_models.h"
+#include "scene_actors.h"
+#include "map_objects.h"
+#include "map_window.h"
+#include "game_random.h"
+#include "game_display.h"
+#include "game_time.h"
+#include "game_trig.h"
 #include "psx.h"
 #include "draft_signatures.h"
 #include "draft_adapters.h"
@@ -8,55 +28,13 @@ static sint32 draft_r3_abs(sint32 x)
     return x < 0 ? -x : x;
 }
 
-/* FUNCTION_MARKER sub_800628E4 */
-uint32 sub_800628E4(uint32 object)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    sint32 tick = (sint32)r_u32(0x800A9010), result;
-    uint32 local = draft_scratch_adapter(24);
-    w_u16(object + 54, r_u16(object + 54) - tick);
-    if ((sint16)r_u16(object + 54) < 0)
-        return draft_scratch_result(native_stack_mark, (uint64)(sub_8002289C(object)));
-    for (uint32 i = 0; i < 3; ++i)
-        w_u32(local + 8 + i * 4, r_u32(object + 20 + i * 4));
-    w_u16(local, r_u16(object + 8));
-    w_u16(local + 2, r_u16(object + 10));
-    sub_80055288(local, object + 36);
-    w_u16(object + 10, r_u16(object + 10) + tick * r_u16(object + 16));
-    w_u16(object + 8, r_u16(object + 8) + tick * (sint8)r_u8(object + 13));
-    w_u32(object + 20, r_u32(object + 20) + tick * (sint16)r_u16(object + 18));
-    w_u32(object + 24, r_u32(object + 24) - tick * (sint16)r_u16(object + 56));
-    w_u32(object + 28, r_u32(object + 28) + tick * (sint16)r_u16(object + 58));
-    if ((sub_80030678(local + 8, object + 20) & 0xFFFF) != 0)
-    {
-        sint32 v = (sint8)r_u8(object + 13);
-        w_u8(object + 13, v == -1 ? 0 : v >> 1);
-        const uint32 offsets[3] = {16, 18, 58};
-        for (uint32 i = 0; i < 3; ++i)
-        {
-            v = (sint16)r_u16(object + offsets[i]);
-            w_u16(object + offsets[i], v == -1 ? 0 : v >> 1);
-        }
-        v = -((sint16)r_u16(object + 56) >> 1);
-        w_u16(object + 56, v);
-        if (v < tick)
-            return draft_scratch_result(native_stack_mark, (uint64)(sub_8002289C(object)));
-    }
-    result = r_u16(object + 56) - tick;
-    w_u16(object + 56, result);
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
 /* FUNCTION_MARKER sub_80057FFC */
 uint32 sub_80057FFC(uint32 index, uint32 enabled, uint32 current, uint32 maximum)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
     uint32 gauge = (uint32)-2146799448 + index * 24, result = 1;
-    sint32 tick = (sint32)r_u32(0x800A9010);
+    sint32 tick = (sint32)frame_ticks;
     if (!r_u32(gauge + 12))
         w_u32(gauge + 12, current);
     if (((sint32)current < (sint32)r_u32(gauge + 12) && enabled == 1) || (sint32)maximum >= (sint32)current)
@@ -85,7 +63,7 @@ uint32 sub_80057FFC(uint32 index, uint32 enabled, uint32 current, uint32 maximum
                 {
                     w_u32(gauge + 20, r_u32(gauge + 20) + 1);
                     /* TODO Original sound boundary 80035A08 */
-                    draft_call_adapter(0x80035A08, 0, 2048, 255, 0);
+                    sound_play(0, 2048, 255, NULL);
                 }
             }
         }
@@ -115,7 +93,7 @@ uint32 sub_8005C31C(uint32 object)
     uint32 native_stack_mark = draft_scratch_mark();
 
     uint32 button = r_u32(0x800A7C74), choice = r_u8(object + 47), secondary = r_u8(object + 48);
-    if (!(sub_80037BB8() & 65535) || (sint16)sub_80037BB8() == 3)
+    if (!(controller_kind() & 65535) || (sint16)controller_kind() == 3)
     {
         if ((button & 4) && ((choice < 3 && !secondary) || (secondary && !choice)))
         {
@@ -138,7 +116,7 @@ uint32 sub_8005C31C(uint32 object)
         }
         return draft_scratch_result(native_stack_mark, (uint64)(0));
     }
-    if ((sint16)sub_80037BB8() != 2 || !(button & 4))
+    if ((sint16)controller_kind() != 2 || !(button & 4))
         return draft_scratch_result(native_stack_mark, (uint64)(0));
     if (choice >= 4 || secondary)
     {
@@ -170,15 +148,13 @@ uint32 sub_8005C31C(uint32 object)
     draft_scratch_release(native_stack_mark);
 }
 
-/* FUNCTION_MARKER sub_80063654 */
-uint32 sub_80063654(uint32 matrix, uint32 positions, uint32 angle, uint32 resource)
+uint32 align_to_ground(GAME_ROTATION *matrix, uint32 positions, uint32 angle, const COLLISION_SHAPE *shape)
 {
-    uint32 native_stack_mark = draft_scratch_mark();
-
+    FUNCTION_MARKER(0x80063654u, "1.EXE");
     sint32 y0 = r_u32(positions + 4), y1 = r_u32(positions + 16), y2 = r_u32(positions + 28), extra = r_u32(positions + 40);
-    sint32 span = (sint16)r_u16(resource + 36), center;
+    sint32 span = shape->width, center;
     uint32 changed = 0;
-    sint16 pitch = -(sint16)sub_80055A9C(y0 - y1, span), roll;
+    sint16 pitch = -(sint16)vector_bearing(y0 - y1, span), roll;
     if (draft_r3_abs(pitch) < 513)
         center = (y0 + y1) >> 1;
     else
@@ -187,24 +163,21 @@ uint32 sub_80063654(uint32 matrix, uint32 positions, uint32 angle, uint32 resour
         if (draft_r3_abs(extra - y1) < draft_r3_abs(extra - y0))
             delta = extra - y1;
         changed = 1;
-        pitch = sub_80055A9C(delta, span);
+        pitch = vector_bearing(delta, span);
         center = extra;
     }
-    span = (sint16)r_u16(resource + 34);
-    roll = -(sint16)sub_80055A9C(center - y2, span);
+    span = shape->length;
+    roll = -(sint16)vector_bearing(center - y2, span);
     if (draft_r3_abs(roll) >= 513)
     {
         sint32 delta = extra - y2;
         if (draft_r3_abs(delta) >= draft_r3_abs(extra - center))
             delta = center - extra;
         changed = 1;
-        roll = -(sint16)sub_80055A9C(delta, span);
+        roll = -(sint16)vector_bearing(delta, span);
     }
-    /* TODO Original matrix boundary 80054D38 */
-    draft_call_adapter(0x80054D38, (sint32)roll, (sint32)(sint16)angle, (sint32)pitch, matrix);
-    return draft_scratch_result(native_stack_mark, (uint64)(changed));
-
-    draft_scratch_release(native_stack_mark);
+    make_scene_rotation((sint32)roll, (sint32)(sint16)angle, (sint32)pitch, matrix);
+    return changed;
 }
 
 /* FUNCTION_MARKER sub_800440E0 */
@@ -213,7 +186,7 @@ uint32 sub_800440E0(uint32 first, uint32 second, uint32 yoffset)
     uint32 native_stack_mark = draft_scratch_mark();
 
     uint32 start = 2, end = 4;
-    if ((sint16)sub_80037BB8() == 2)
+    if ((sint16)controller_kind() == 2)
     {
         start = 7;
         end = 9;
@@ -363,53 +336,6 @@ uint32 sub_8003AF20(void)
     draft_scratch_release(native_stack_mark);
 }
 
-/* FUNCTION_MARKER sub_8006268C */
-uint32 sub_8006268C(uint32 position, uint32 transform, uint32 rotated, uint32 resource, uint32 life, uint32 force, uint32 count)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 result = force, vector = draft_scratch_adapter(8);
-    sint32 scale = (sint32)force >> 8;
-    for (sint32 remaining = (sint16)count; remaining > 0; --remaining)
-    {
-        /* TODO Original allocation boundary 800226E4 */
-        uint32 object = draft_call_adapter(0x800226E4, 60);
-        for (uint32 i = 0; i < 3; ++i)
-            w_u32(object + 20 + i * 4, r_u32(position + i * 4));
-        w_u16(object + 32, resource);
-        w_u16(object + 54, life);
-        w_u8(object + 14, r_u8(object + 14) | 2);
-        w_u8(object + 34, 11);
-        w_u32(object, 0x800628E4);
-        w_u16(object + 8, sub_80069A50());
-        w_u16(object + 10, sub_80069A50());
-        w_u8(object + 13, sub_80069A50() - 127);
-        w_u16(object + 16, (uint8)sub_80069A50() - 127);
-        sint32 x = (sub_80069A50() & 31) - 15, y = (sub_80069A50() & 31) + ((rotated & 65535) ? 15 : 7), z = (sub_80069A50() & 31) - 15;
-        w_u16(vector, ((uint32)(x * 256 * scale)) >> 16);
-        w_u16(vector + 2, ((uint32)(y * 256 * scale)) >> 16);
-        w_u16(vector + 4, ((uint32)(z * 256 * scale)) >> 16);
-        if (rotated & 65535)
-        {
-            if (transform)
-                sub_8005EE38(vector, transform);
-            w_u16(object + 18, r_u16(vector));
-            w_u16(object + 56, r_u16(vector + 2));
-            result = r_u16(vector + 4);
-        }
-        else
-        {
-            w_u16(object + 18, r_u16(vector));
-            w_u16(object + 56, r_u16(vector + 2));
-            result = (z * 256 * scale) >> 16;
-        }
-        w_u16(object + 58, result);
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
 /* FUNCTION_MARKER sub_80066380 */
 uint32 sub_80066380(uint32 object)
 {
@@ -421,18 +347,18 @@ uint32 sub_80066380(uint32 object)
     if (r_u16(object + 56))
     {
         uint32 child = r_u32(object + 8);
-        draft_call_adapter(0x80060B84, object, 0, 128, 98304, 9);
-        sub_8006268C(object + 20, 0, 0, (sint16)r_u16(r_u32(0x800A62EC) + 76), 160, 114688, 15);
+        emit_trailing_sparks(object, 0, 128, 98304, 9);
+        emit_bouncing_debris(object + 20, 0, 0, (sint16)scene_model_id(38), 160, 114688, 15);
         draft_call_adapter(0x800665E0, object, object + 60);
-        sub_800652C0(child);
+        disable_map_effect(child);
         w_u16(object + 58, 0);
-        draft_call_adapter(0x80035A08, 63, 1024, 255, object + 20);
-        draft_call_adapter(0x80035A08, 61, 1536, 255, object + 20);
-        draft_call_adapter(0x80035A08, 13, 2048, 255, object + 20);
-        draft_call_adapter(0x80035A08, 14, 2048, 128, object + 20);
-        draft_call_adapter(0x8006108C, object);
-        draft_call_adapter(0x8005F69C, object);
-        return draft_scratch_result(native_stack_mark, (uint64)(sub_8002289C(object)));
+        sound_play(63, 1024, 255, object + 20);
+        sound_play(61, 1536, 255, object + 20);
+        sound_play(13, 2048, 255, object + 20);
+        sound_play(14, 2048, 128, object + 20);
+        start_sprite_ring(object);
+        start_repeated_explosions(object);
+        return draft_scratch_result(native_stack_mark, (uint64)(deactivate_actor(object)));
     }
     uint32 position_x = r_u32(object + 20);
     uint32 reference_x = r_u32(0x800A7E14);
@@ -441,121 +367,26 @@ uint32 sub_80066380(uint32 object)
     sint32 dx = (sint32)(position_x - reference_x);
     sint32 dz = (sint32)(position_z - r_u32(0x800A7E20));
     sint32 dy = (sint32)(position_y - r_u32(0x800A7E1C));
-    sint32 distance = draft_call_adapter(0x80069BE0, dx, dz);
-    uint32 angles = draft_scratch_adapter(8);
-    w_u16(angles + 2, sub_80055A9C(dx, dz));
-    uint32 pitch = 0 - (uint32)sub_80055A9C(dy, distance);
-    w_u16(angles, pitch);
+    sint32 distance = vector_length(dx, dz);
+    uint32 yaw = (uint16)vector_bearing(dx, dz);
+    uint32 pitch = 0 - (uint32)vector_bearing(dy, distance);
     w_u16(object + 60, pitch);
-    uint32 yaw = r_u16(angles + 2);
     w_u16(object + 64, 0);
     w_u16(object + 62, yaw);
-    sub_80055288(angles, object + 36);
+    make_pitch_yaw_rotation(pitch, yaw, object + 36);
     if (distance < 6500)
     {
         uint32 countdown = r_u16(object + 66);
-        countdown -= r_u16(0x800A9010);
+        countdown -= (uint16)frame_ticks;
         w_u16(object + 66, countdown);
         if ((sint16)countdown < 0 && r_u32(0x800A9760) != 1)
         {
-            if (!r_s16(0x800A9734))
-                draft_call_adapter(0x8003E2F0, object, 22);
+            if (!mission_result)
+                fire_laser(object, 22);
             w_u16(object + 66, 25);
         }
     }
-    return draft_scratch_result(native_stack_mark, (uint64)(draft_call_adapter(0x80029970, object, 0, 8, 0, object + 20)));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-/* FUNCTION_MARKER sub_8006ED00 */
-uint32 sub_8006ED00(uint32 object)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 kind = r_u8(object + 35), owner = r_u32(object + 16), out = draft_scratch_adapter(8), target, result;
-    if (kind == 4)
-    {
-        target = sub_8006A258(r_u32(object + 8), out);
-        if (r_u16(out) == 2)
-            w_u16(out, 1);
-        w_u16(out, r_u16(out) + 2);
-        result = r_u16(out);
-    }
-    else
-        result = target = sub_8006E6AC(owner, out);
-    uint32 category = r_u16(out), state = r_u8(object + 34);
-    /* TODO Original sound and interaction boundaries */
-    switch (state)
-    {
-        case 0:
-            if (!target)
-                return draft_scratch_result(native_stack_mark, (uint64)(1));
-            if (kind != 1 && !category)
-                return draft_scratch_result(native_stack_mark, (uint64)(0));
-            result = (sint32)sub_8006E748(0x800A7EE4, target + 20) < 12001;
-            if (!result)
-                return draft_scratch_result(native_stack_mark, (uint64)(result));
-            for (uint32 i = 0; i < 3; ++i)
-                w_u32(object + 20 + i * 4, r_u32(0x800A7EE4 + i * 4));
-            w_u8(object + 14, r_u8(object + 14) | 2);
-            sub_8006E7BC(object, target, (sint8)category);
-            w_u8(object + 34, 1);
-            uint32 sound = 0;
-            if (r_u8(object + 13) == 1 || kind != 1)
-            {
-                sound = 27;
-                draft_call_adapter(0x8006E7D8, object, r_u32(object + 16), 6, (sint16)category);
-                draft_call_adapter(0x8006E7D8, object, r_u32(object + 16), 12, (sint16)category);
-            }
-            draft_call_adapter(0x80035A08, sound, 2048, 255, 0);
-            return draft_scratch_result(native_stack_mark, (uint64)(sub_8006EA48(object)));
-        case 1:
-            return draft_scratch_result(native_stack_mark, (uint64)(sub_8006EA48(object)));
-        case 2:
-            if (r_u8(object + 13) != 1 && kind == 1)
-                w_u32(0x800A7558, owner);
-            else
-            {
-                draft_call_adapter(0x80035A08, 28, 2048, 255, 0);
-                if (kind == 1)
-                    w_u32(0x800A7558, owner);
-            }
-            w_u8(object + 34, 20);
-            /* Fall through */
-        case 20:
-            if (owner == target || !target)
-                return draft_scratch_result(native_stack_mark, (uint64)(sub_8006EB64(object, 0x800A7EE4, kind)));
-            sint32 playerdistance = sub_8006E748(0x800A7EE4, target + 20), ownerdistance = sub_8006E748(owner + 20, target + 20);
-            if (kind == 1)
-            {
-                if ((!r_u8(object + 13) && category == 1) || playerdistance < ownerdistance)
-                    result = sub_8006E790(object);
-                else
-                {
-                    w_u8(object + 34, 3);
-                    w_u8(owner + 15, r_u8(owner + 15) - 1);
-                    result = sub_8006E7BC(object, target, category);
-                }
-                w_u32(0x800A7558, 0);
-                return draft_scratch_result(native_stack_mark, (uint64)(result));
-            }
-            if (category == 1 || kind == 4)
-            {
-                if (playerdistance >= ownerdistance)
-                {
-                    w_u8(object + 34, 3);
-                    w_u8(owner + 15, r_u8(owner + 15) - 1);
-                    return draft_scratch_result(native_stack_mark, (uint64)(sub_8006E7BC(object, target, category)));
-                }
-                return draft_scratch_result(native_stack_mark, (uint64)(sub_8006E790(object)));
-            }
-            return draft_scratch_result(native_stack_mark, (uint64)(sub_8006EB64(object, 0x800A7EE4, kind)));
-        case 3:
-            return draft_scratch_result(native_stack_mark, (uint64)(draft_call_adapter(0x8006EC70, object, 0x800A7EE4, target)));
-        default:
-            return draft_scratch_result(native_stack_mark, (uint64)(result));
-    }
+    return draft_scratch_result(native_stack_mark, (uint64)(queue_actor_contact(object, 0, 8, 0, object->draw.position)));
 
     draft_scratch_release(native_stack_mark);
 }
@@ -571,37 +402,37 @@ uint32 sub_8003B1EC(void)
     do
     {
         sub_800327C8();
-        sub_800697BC();
+        update_frame_ticks();
         if (r_u32(gp + 0x17FC) == 5)
-            sub_80021718(0x800A7EE4, 0);
+            update_map_window(camera_view.pos, 0);
         if ((sint32)sub_8003B170() != -1)
         {
-            sub_8002DC94();
-            sub_80022A68(0);
+            resolve_actor_contacts();
+            update_scene_actors(0);
         }
         if (r_u32(0x800A644C))
             sub_8005DC0C((uint32)-2146795948);
         else
             sub_8005C8E4((uint32)-2146795948);
         if (r_u32(gp + 0x17FC) != 5)
-            sub_80021718(0x800A7EE4, 0);
+            update_map_window(camera_view.pos, 0);
         w_u32(gp + 0x17FC, 4);
         /* TODO Original frame service boundaries */
-        draft_call_adapter(0x8005E31C);
-        draft_call_adapter(0x8005E7DC);
+        update_camera_view();
+        position_background_model();
         draft_call_adapter(0x8005982C);
-        draft_call_adapter(0x8003CB14);
-        draft_call_adapter(0x80020E30);
-        draft_call_adapter(0x8001F690);
-        sub_8001F968();
-        draft_call_adapter(0x80036BE4);
+        update_weapon_delay();
+        prepare_scene_view();
+        draw_scene();
+        draw_scene_sprites();
+        sound_update_loops();
         if (r_u32(gp + 0x17C0) != 1)
             draft_call_adapter(0x80059420);
-        draft_call_adapter(0x8001FF7C, 1);
-        draft_call_adapter(0x8001F850);
-        draft_call_adapter(0x8005A944);
+        present_frame(1);
+        clear_actor_draws();
+        advance_model_animation();
         if (r_u32(gp + 0x3D1C) == 1)
-            w_u16(0x800A9734, 1);
+            mission_result = 1;
         exit_code = sub_8003AF20();
         w_u32(gp + 0x17D0, exit_code);
         w_u32(gp + 0x17F8, exit_code);
@@ -609,9 +440,9 @@ uint32 sub_8003B1EC(void)
     if (r_s16(gp + 0x4054) == 1)
         do
         {
-            draft_call_adapter(0x8001FF7C, 1);
-            draft_call_adapter(0x8001F850);
-            result = r_u32(0x800A562C);
+            present_frame(1);
+            clear_actor_draws();
+            result = game_display.active;
         } while (result);
     return draft_scratch_result(native_stack_mark, (uint64)(result));
 
@@ -643,8 +474,8 @@ uint32 sub_8002349C(uint32 object, uint32 tags)
     const uint32 gp = 0x800A5628;
     sint32 coefficient = 1024, speed, channel;
     uint32 angle0 = (uint32)r_s16(object + 564), angle1 = (uint32)r_s16(object + 566);
-    sint32 cosine0 = (sint16)r_u16(0x800102E0 + 2 * (angle0 & 4095));
-    sint32 cosine1 = (sint16)r_u16(0x800102E0 + 2 * (angle1 & 4095));
+    sint32 cosine0 = game_sine[angle0 & 4095];
+    sint32 cosine1 = game_sine[angle1 & 4095];
     for (sint32 i = 3; i >= 0; --i)
         w_u8(object + 588 + (uint32)i, 0);
     if ((sub_80025874(6, tags, 1) & 65535) || r_u8(object + 67) == 15)
@@ -655,24 +486,24 @@ uint32 sub_8002349C(uint32 object, uint32 tags)
     uint32 terrain = r_u16(tags + 8);
     if (terrain == 2313)
         goto stop_sound;
-    sint32 previous = (sint16)r_u16(gp + 0x8E);
+    sint32 previous = vehicle_audio.skid_sample;
     if (terrain == 257)
-        w_u16(gp + 0x8E, 55);
+        vehicle_audio.skid_sample = (sint16)(55);
     else if (terrain != 2056)
-        w_u16(gp + 0x8E, 56);
+        vehicle_audio.skid_sample = (sint16)(56);
     else if (speed > 0x40000)
     {
         coefficient = (speed >> 12) + 736;
-        w_u16(gp + 0x8E, 62);
+        vehicle_audio.skid_sample = (sint16)(62);
         w_u8(object + 588, 1);
         w_u8(object + 589, 1);
     }
-    sint32 sound = r_s16(gp + 0x8E);
+    sint32 sound = vehicle_audio.skid_sample;
     if (previous != sound)
     {
-        draft_call_adapter(0x80035988, (uint32)r_s16(gp + 0x8C));
-        w_u16(gp + 0x8C, -1);
-        sound = r_s16(gp + 0x8E);
+        sound_stop_voice(vehicle_audio.skid);
+        vehicle_audio.skid = -1;
+        sound = vehicle_audio.skid_sample;
     }
     if (sound != 62)
     {
@@ -688,35 +519,35 @@ uint32 sub_8002349C(uint32 object, uint32 tags)
         if (draft_r3_abs(cosine0) >= 1537 && draft_r3_skid_active(object, 0x1000000))
         {
             angle0 = (uint32)r_s16(object + 564);
-            coefficient = draft_r3_abs((sint16)r_u16(0x80010AE0 + 2 * (angle0 & 4095))) >> 2;
+            coefficient = draft_r3_abs(game_cosine[angle0 & 4095]) >> 2;
             draft_r3_skid_wheels(object, 590, 591);
         }
         if (draft_r3_abs(cosine1) >= 1537 && draft_r3_skid_active(object, 0x2000000))
         {
             angle1 = (uint32)r_s16(object + 566);
-            coefficient = draft_r3_abs((sint16)r_u16(0x80010AE0 + 2 * (angle1 & 4095))) >> 2;
+            coefficient = draft_r3_abs(game_cosine[angle1 & 4095]) >> 2;
             draft_r3_skid_wheels(object, 589, 588);
         }
     }
     uint32 result = r_u32(object + 588);
     if (result)
     {
-        channel = r_s16(gp + 0x8C);
+        channel = vehicle_audio.skid;
         if (channel != -1)
-            return draft_scratch_result(mark, draft_call_adapter(0x80036188, (uint32)channel, (uint32)(sint32)(sint16)coefficient));
-        result = draft_call_adapter(0x80035A08, (uint32)r_s16(gp + 0x8E), (uint32)(sint32)(sint16)coefficient, 64, 0, 0);
-        w_u16(gp + 0x8C, result);
+            return draft_scratch_result(mark, sound_set_pitch((uint32)channel, (uint32)(sint32)(sint16)coefficient));
+        result = sound_play(vehicle_audio.skid_sample, (uint32)(sint32)(sint16)coefficient, 64, NULL);
+        vehicle_audio.skid = (sint16)(result);
         return draft_scratch_result(mark, result);
     }
-    channel = r_s16(gp + 0x8C);
+    channel = vehicle_audio.skid;
     if (channel == -1)
         return draft_scratch_result(mark, result);
     goto stop_channel;
 stop_sound:
-    channel = r_s16(gp + 0x8C);
+    channel = vehicle_audio.skid;
 stop_channel:
-    draft_call_adapter(0x80035988, (uint32)channel);
-    w_u16(gp + 0x8C, -1);
+    sound_stop_voice((uint32)channel);
+    vehicle_audio.skid = -1;
     return draft_scratch_result(mark, (uint32)-1);
 }
 
@@ -726,7 +557,8 @@ uint32 sub_8005BA64(uint32 camera)
     uint32 native_stack_mark = draft_scratch_mark();
 
     const uint32 gp = 0x800A5628;
-    uint32 temporary = draft_scratch_adapter(80), matrix = temporary + 48;
+    uint32 temporary = draft_scratch_adapter(48);
+    GAME_ROTATION matrix = {0};
     uint32 owner = r_u32(gp + 0x4430), callbacks = r_u32(owner + 16);
     sint32 heading = (sint16)r_u16(gp + 0xD04);
     w_u32(temporary + 8, r_u32(0x800A633C));
@@ -742,12 +574,11 @@ uint32 sub_8005BA64(uint32 camera)
     if (difference > 1024 && difference < 3072)
         heading += 2048;
     /* TODO Original angle and matrix boundaries */
-    sint16 angle = draft_call_adapter(0x80055764, (sint16)r_u16(camera + 40), (sint16)heading, speed);
+    sint16 angle = approach_angle((sint16)r_u16(camera + 40), (sint16)heading, speed);
     w_u16(camera + 40, angle);
     sint32 viewangle = angle + (r_u16(0x800A974C) ? 2048 : 0);
-    draft_call_adapter(0x800551CC, viewangle, matrix);
-    for (uint32 i = 0; i < 5; ++i)
-        xport_gte_write_control(i, r_u32(matrix + i * 4));
+    make_yaw_rotation(viewangle, &matrix);
+    load_rotation(&matrix);
     for (uint32 i = 0; i < 3; ++i)
         xport_gte_write_control(5 + i, r_u32(owner + 20 + i * 4));
     xport_gte_write_data(0, r_u32(camera + 12));
@@ -755,7 +586,7 @@ uint32 sub_8005BA64(uint32 camera)
     draft_gte_command_adapter(0x480012);
     for (uint32 i = 0; i < 3; ++i)
     {
-        w_u32(temporary + 16 + i * 4, r_u32(0x800A7EE4 + i * 4));
+        w_u32(temporary + 16 + i * 4, camera_view.pos[i]);
         w_u32(camera + i * 4, xport_gte_read_data(25 + i));
     }
     xport_gte_write_data(2, r_u32(temporary + 8));
@@ -763,18 +594,18 @@ uint32 sub_8005BA64(uint32 camera)
     draft_gte_command_adapter(0x48E012);
     for (uint32 i = 0; i < 3; ++i)
     {
-        w_u32(0x800A7EE4 + i * 4, r_u32(camera + i * 4));
+        camera_view.pos[i] = r_u32(camera + i * 4);
         w_u32(temporary + 32 + i * 4, xport_gte_read_data(25 + i));
     }
-    uint32 height = sub_8005BA08(r_u32(0x800A7EE8));
-    w_u32(0x800A7EE8, height);
+    uint32 height = sub_8005BA08(camera_view.pos[1]);
+    camera_view.pos[1] = height;
     w_u32(camera + 4, height);
-    sub_8005BD4C(owner + 20, 0x800A7EE4, temporary + 16, camera, matrix, viewangle, 0);
-    w_u32(0x800A8554, r_u32(owner + 20) - r_u32(0x800A7EE4) - r_u32(temporary + 32));
-    w_u32(0x800A8558, r_u32(owner + 24) - r_u32(0x800A7EE8) - r_u32(temporary + 36));
-    w_u32(0x800A855C, r_u32(owner + 28) - r_u32(0x800A7EEC) - r_u32(temporary + 40));
-    w_u32(0x800A84E8, r_u32(0x800A7EE8));
-    return draft_scratch_result(native_stack_mark, (uint64)(r_u32(0x800A7EEC)));
+    adjust_camera_distance(owner + 20, camera_view.pos, temporary + 16, camera, &matrix, viewangle, 0);
+    camera_view.direction[0] = r_u32(owner + 20) - camera_view.pos[0] - r_u32(temporary + 32);
+    camera_view.direction[1] = r_u32(owner + 24) - camera_view.pos[1] - r_u32(temporary + 36);
+    camera_view.direction[2] = r_u32(owner + 28) - camera_view.pos[2] - r_u32(temporary + 40);
+    w_u32(0x800A84E8, camera_view.pos[1]);
+    return draft_scratch_result(native_stack_mark, (uint64)(camera_view.pos[2]));
 
     draft_scratch_release(native_stack_mark);
 }
@@ -785,7 +616,7 @@ void sub_80033EF8(uint32 unused, uint32 x, uint32 y)
     uint32 native_stack_mark = draft_scratch_mark();
 
     const uint32 sprite = 0x800A6C94;
-    sub_8002133C();
+    reset_projection();
     /* TODO Original sprite and rectangle service boundaries */
     for (uint32 i = 0; i < 4; ++i)
     {
@@ -793,23 +624,23 @@ void sub_80033EF8(uint32 unused, uint32 x, uint32 y)
         draft_call_adapter(0x80041C9C, sprite, 1409286208, r_u8(font + 2), r_u8(font + 3), 13u, r_u8(font), r_u8(font + 1), (sint32)(sint16)r_u16(0x800903C4u + 2u * r_u8(font + 4)), 481u);
         draft_call_adapter(0x80041D90, sprite, 32896);
         draft_call_adapter(0x80041DB4, sprite, x + r_u8(0x800A5C14 + i), y + r_u8(0x800A5C18 + i), 0);
-        draft_call_adapter(0x80020AB4, sprite, r_u32(0x800A9A74) + 720, 1);
+        draft_call_adapter(0x80020AB4, sprite, game_display.ordering + 720, 1);
     }
     draft_call_adapter(0x80041C9C, sprite, 1409286208, 64, 64, 8u, 64u, 0u, 672u, 480u);
     draft_call_adapter(0x80041DB4, sprite, x + 20, y + 19, 0);
     sub_80041DF8(sprite, 64, 32, 1024, 256);
     sub_80041E1C(sprite, r_u32(0x800A8518) + 3072);
     draft_call_adapter(0x80041D90, sprite, 8421504);
-    sub_80020764(sprite, r_u32(0x800A9A74) + 720, 1, 0);
+    sub_80020764(sprite, game_display.ordering + 720, 1, 0);
     for (uint32 i = 0; i < 4; ++i)
     {
         draft_call_adapter(0x80041C9C, sprite, 1409286208, 64, 64, r_u8(0x800A5C20u + i), r_u8(0x800A5C24u + i), 0u, 336u, 480u);
         draft_call_adapter(0x80041DB4, sprite, x + r_u8(0x800A5C28 + i), y + r_u8(0x800A5C2C + i), 0);
         draft_call_adapter(0x80041D90, sprite, 0xFFFFFF);
-        draft_call_adapter(0x80020AB4, sprite, r_u32(0x800A9A74) + 720, 1);
+        draft_call_adapter(0x80020AB4, sprite, game_display.ordering + 720, 1);
     }
-    draft_call_adapter(0x80020C60, 0, r_u32(0x800A9A74) + 720, 1052688, 2, (sint16)x, -120, 129, 240, 480);
-    draft_call_adapter(0x80020C60, 0, r_u32(0x800A9A74) + 720, 0xFFFFFF, 2, -160, -92, 320, 62);
+    queue_blended_tile(180, 1052688, 2, (sint16)x, -120, 129, 240);
+    queue_blended_tile(180, 0xFFFFFF, 2, -160, -92, 320, 62);
 
     draft_scratch_release(native_stack_mark);
 }
@@ -817,15 +648,12 @@ void sub_80033EF8(uint32 unused, uint32 x, uint32 y)
 /* FUNCTION_MARKER sub_80020764 */
 uint32 sub_80020764(uint32 objects, uint32 ordering, uint32 count, uint32 depth)
 {
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 packet = r_u32(0x800A865C), matrix = draft_scratch_adapter(32);
+    uint32 packet = game_display.cursor;
+    GAME_ROTATION matrix = {0};
     while (count & 65535)
     {
-        /* TODO Original Z rotation matrix boundary 80055228 */
-        draft_call_adapter(0x80055228, r_u32(objects + 28), matrix);
-        for (uint32 i = 0; i < 5; ++i)
-            xport_gte_write_control(i, r_u32(matrix + i * 4));
+        make_roll_rotation(r_u32(objects + 28), &matrix);
+        load_rotation(&matrix);
         xport_gte_write_control(5, (sint16)r_u16(objects + 12) + 160);
         xport_gte_write_control(6, (sint16)r_u16(objects + 14) + 120);
         xport_gte_write_control(7, 0);
@@ -871,35 +699,33 @@ uint32 sub_80020764(uint32 objects, uint32 ordering, uint32 count, uint32 depth)
         packet += 40;
         objects += 32;
     }
-    w_u32(0x800A865C, packet);
-    return draft_scratch_result(native_stack_mark, (uint64)(count & 65535));
-
-    draft_scratch_release(native_stack_mark);
+    game_display.cursor = packet;
+    return count & 65535;
 }
 
 static uint32 draft_r3_reflect(uint32 object, uint32 contacts, uint32 offset)
 {
     uint32 x = r_u32(contacts + offset);
     uint32 z = r_u32(contacts + offset + 8);
-    uint32 heading = sub_80055A9C(x, z);
+    uint32 heading = vector_bearing(x, z);
     x = r_u32(object + 476);
     z = r_u32(object + 480);
-    uint32 difference = (heading - sub_80055A9C((uint32)((sint32)x >> 8), (uint32)((sint32)z >> 8))) & 4095;
+    uint32 difference = (heading - vector_bearing((uint32)((sint32)x >> 8), (uint32)((sint32)z >> 8))) & 4095;
     sint32 signed_difference = difference >= 2049 ? difference - 4096 : difference;
     sint32 scale = 24 * draft_r3_abs(signed_difference) + 16384;
-    w_u32(0x800A56A8, scale);
+    impact_scale = scale;
     uint32 result = heading + difference;
     if (difference - 1025 >= 2047)
     {
         uint32 angle = result & 4095;
         x = r_u32(object + 476);
         z = r_u32(object + 480);
-        sint32 length = (sint32)draft_call_adapter(0x80069BE0, x, z) >> 8;
-        sint32 sine = r_s16(0x800102E0 + angle * 2) >> 4;
-        sint32 attenuation = r_s32(0x800A56A8) >> 8;
+        sint32 length = (sint32)vector_length(x, z) >> 8;
+        sint32 sine = game_sine[angle] >> 4;
+        sint32 attenuation = (sint32)impact_scale >> 8;
         sint32 component = (sint32)((uint32)length * (uint32)sine) >> 8;
         w_u32(object + 476, 0 - (uint32)component * (uint32)attenuation);
-        sint32 cosine = r_s16(0x80010AE0 + angle * 2) >> 4;
+        sint32 cosine = game_cosine[angle] >> 4;
         component = (sint32)((uint32)length * (uint32)cosine) >> 8;
         result = 0 - (uint32)component * (uint32)attenuation;
         w_u32(object + 480, result);
@@ -917,7 +743,7 @@ uint32 sub_80023C20(uint32 object, uint32 contacts, uint32 unused0, uint32 unuse
         limit = 65536;
     if (limit < 2048)
         limit = 2048;
-    if (r_u16(object + 32) == (uint32)(sint16)r_u16(r_u32(0x800A62EC) + 26))
+    if (r_u16(object + 32) == (uint32)(sint16)scene_model_id(13))
     {
         if (speed <= 0x7FFFF && r_u16(object + 562))
             return draft_scratch_result(native_stack_mark, (uint64)(196608));
@@ -951,7 +777,7 @@ uint32 sub_80023C20(uint32 object, uint32 contacts, uint32 unused0, uint32 unuse
         if ((flags & 6) != 6)
             return draft_scratch_result(native_stack_mark, (uint64)(result));
         sint32 force = (sint32)(0 - (uint32)sz) >> 8;
-        uint32 attenuation = ((65536 - r_u32(0x800A56A8)) & 65535) >> 8;
+        uint32 attenuation = ((65536 - impact_scale) & 65535) >> 8;
         sint32 impulse = (sint32)((uint32)force * attenuation) >> 8;
         result = (uint32)impulse * (uint32)(limit >> 8) + r_u32(object + 516);
         w_u32(object + 516, result);
@@ -962,7 +788,7 @@ uint32 sub_80023C20(uint32 object, uint32 contacts, uint32 unused0, uint32 unuse
         result = draft_r3_reflect(object, contacts, 84);
         if ((flags & 9) != 9)
             return draft_scratch_result(native_stack_mark, (uint64)(result));
-        uint32 attenuation = ((65536 - r_u32(0x800A56A8)) & 65535) >> 8;
+        uint32 attenuation = ((65536 - impact_scale) & 65535) >> 8;
         sint32 impulse = (sint32)((uint32)(sz >> 8) * attenuation) >> 8;
         result = (uint32)impulse * (uint32)(limit >> 8) + r_u32(object + 516);
         w_u32(object + 516, result);
@@ -987,19 +813,10 @@ reflect_side:
     draft_scratch_release(native_stack_mark);
 }
 
-static uint32 draft_r3_vehicle_model(uint32 object, uint32 table_address)
-{
-    uint32 index = r_u16(object + 32);
-    uint32 table = r_u32(0x800A8548);
-    index = r_u8(table + index);
-    return r_u32(table_address) + 40 * index;
-}
-
 static int draft_r3_vehicle_special(uint32 object)
 {
-    uint32 table = r_u32(0x800A62EC);
     uint32 model = r_u16(object + 32);
-    return model == (uint32)r_s16(table + 26);
+    return model == (uint32)scene_model_id(13);
 }
 
 static sint32 draft_r3_vehicle_impact(uint32 object, uint32 bit, uint32 offset, uint32 primary)
@@ -1015,12 +832,12 @@ static sint32 draft_r3_vehicle_impact(uint32 object, uint32 bit, uint32 offset, 
     {
         uint32 x = r_u32(vector);
         uint32 z = r_u32(vector + 8);
-        uint32 bearing = sub_80055A9C(x, z);
+        uint32 bearing = vector_bearing(x, z);
         angle = (uint32)r_s16(object + 560) - bearing;
     }
     else
         angle = 2048;
-    sint32 cosine = r_s16(0x80010AE0 + 2 * (angle & 4095));
+    sint32 cosine = game_cosine[angle & 4095];
     return (sint32)((uint32)cosine * r_u32(0x800A84AC));
 }
 
@@ -1039,28 +856,30 @@ static int draft_r3_vehicle_surface(uint32 kind)
 /* FUNCTION_MARKER sub_80027024 */
 uint32 sub_80027024(uint32 object)
 {
+    const COLLISION_SHAPE *model;
     uint32 native_stack_mark = draft_scratch_mark();
     const uint32 gp = 0x800A5628, tags = 0x800A6B98, collisions = 0x800A6BA4;
-    uint32 local = draft_scratch_adapter(88), old = local, corners = local + 16, heights = local + 48, surface = local + 56, normal = local + 64, terrainout = local + 72;
-    uint32 x, y, z, model, result, value, table, index;
-    sint32 mission = r_s16(0x800A9734);
-    w_u32(0x800A5C4C, 8191);
+    uint8 surface[4];
+    uint32 local = draft_scratch_adapter(88), old = local, corners = local + 16, heights = local + 48, normal = local + 64, terrainout = local + 72;
+    uint32 x, y, z, result, value, index;
+    sint32 mission = mission_result;
+    sound_mix.reverb_depth = 8191;
     if (mission)
     {
         sint32 handle = r_s16(object + 68);
         if (handle != 16383)
         {
             if (mission == 1)
-                draft_call_adapter(0x80030F08, (uint32)r_s16(object + 76), (uint32)handle, 2);
-            if (r_s16(0x800A9734) == 2)
-                draft_call_adapter(0x80030F08, (uint32)r_s16(object + 78), (uint32)r_s16(object + 68), 3);
+                queue_message((uint32)r_s16(object + 76), (uint32)handle, 2);
+            if (mission_result == 2)
+                queue_message((uint32)r_s16(object + 78), (uint32)r_s16(object + 68), 3);
             w_u16(object + 68, 16383);
         }
     }
     sub_80024C9C(object);
     if (!r_u32(0x800A9864) || !r_u32(0x800A9760))
         draft_call_adapter(0x800255FC, object);
-    draft_call_adapter(0x8003D27C, (uint32)r_s16(0x800A8514));
+    equip_armor((uint32)(sint16)player_armor);
     x = r_u32(object + 244);
     y = r_u32(object + 248);
     z = r_u32(object + 252);
@@ -1070,17 +889,16 @@ uint32 sub_80027024(uint32 object)
     w_u16(gp + 0x15DC, 0);
     w_u16(gp + 0x15DE, 0);
     index = r_u16(object + 32);
-    table = r_u32(0x800A8548);
-    model = r_u8(table + index);
-    draft_call_adapter(0x80029DDC, object, object + 160, model);
+    uint32 shape_id = collision_shape_id(index);
+    build_collision_outline(object, object + 160, shape_id);
     if (r_u32(gp))
         draft_call_adapter(0x80030040, collisions, old, object + 20, object + 160);
-    model = draft_r3_vehicle_model(object, 0x800A9750);
-    draft_call_adapter(0x80029EEC, object, model, corners);
+    model = scaled_collision_shape(collision_shape_id(r_u16(object + 32u)));
+    rotate_collision_corners(object, model, corners);
     draft_call_adapter(0x8002FC90, object, tags, corners, 1);
     sub_8002349C(object, tags);
     if (!r_u16(gp + 0x1570) && !r_u16(gp + 0x1572) && !r_u16(gp + 0x1574) && !r_u16(gp + 0x1576))
-        w_u16(0x800A9734, 2);
+        mission_result = 2;
     if ((!r_s16(gp + 0x15DC) && !r_s16(0x800A8704)) || !r_u32(gp))
     {
         if (!r_u32(gp + 0x12C))
@@ -1099,7 +917,7 @@ uint32 sub_80027024(uint32 object)
     else
     {
         sint32 speed = r_s32(object + 472);
-        sint32 shield = r_u8(0x800A8514);
+        sint32 shield = (uint8)player_armor;
         if (speed > 0x40000)
             for (uint32 i = 0; i < 8; ++i)
             {
@@ -1117,9 +935,9 @@ uint32 sub_80027024(uint32 object)
                 else
                     magnitude = draft_r3_vehicle_impact(object, bit, 12 * i, (uint32)r_s16(gp + 0x15DC) & bit) >> 12;
                 sint32 damage = (sint32)(multiplier * (uint32)magnitude) / 128;
-                uint32 health = r_u32(0x800A86A0) - (uint32)damage;
+                uint32 health = player_state.health - (uint32)damage;
                 primary = (uint32)r_s16(gp + 0x15DC) & bit;
-                w_u32(0x800A86A0, health);
+                player_state.health = health;
                 impact = draft_r3_vehicle_impact(object, bit, 12 * i, primary);
                 if (impact < 0)
                     shield = (sint32)((uint32)shield + (uint32)(draft_r3_vehicle_impact(object, bit, 12 * i, (uint32)r_s16(gp + 0x15DC) & bit) >> 14));
@@ -1127,23 +945,23 @@ uint32 sub_80027024(uint32 object)
                     shield = (sint32)((uint32)shield - (uint32)(draft_r3_vehicle_impact(object, bit, 12 * i, (uint32)r_s16(gp + 0x15DC) & bit) >> 14));
             }
         uint32 shield_byte = shield < 0 ? 0 : (uint32)shield & 255;
-        uint32 shield_word = r_u32(0x800A8514);
-        sint32 health = r_s32(0x800A86A0);
-        w_u32(0x800A8514, (shield_word & 0xFF00) | shield_byte);
+        uint32 shield_word = player_armor;
+        sint32 health = (sint32)player_state.health;
+        player_armor = (uint16)((shield_word & 0xFF00) | shield_byte);
         if (health <= 0)
         {
             value = r_u8(0x800A7E83);
-            w_u32(0x800A86A0, 0);
+            player_state.health = 0;
             w_u16(gp + 0x3A08, value);
             draft_call_adapter(0x8005E2BC, 2);
             value = draft_r3_vehicle_special(object) ? 0x82 : 0x80;
             w_u8(object + 14, r_u8(object + 14) | value);
-            draft_call_adapter(0x800608F8, object);
+            sprite_start_actor_fire(object);
             return draft_scratch_result(native_stack_mark, draft_call_adapter(0x80028F78, object, 1));
         }
-        draft_call_adapter(0x8003D324, (uint32)r_s16(0x800A86A0));
-        draft_call_adapter(0x8003D27C, (uint32)r_s16(0x800A8514));
-        value = r_u16(0x800A86A0);
+        set_vehicle_health((uint32)(sint16)player_state.health);
+        equip_armor((uint32)(sint16)player_armor);
+        value = (uint16)player_state.health;
         sint32 contact = r_s16(object + 592);
         w_u16(object + 58, value);
         if (!contact)
@@ -1199,25 +1017,23 @@ uint32 sub_80027024(uint32 object)
     // The original doubled model-height argument is unused by 80022FF8
     draft_call_adapter(0x80022FF8, object, object + 88, object + 592, object + 160);
     index = r_u16(object + 32);
-    table = r_u32(0x800A8548);
     sint32 h3 = r_s16(heights + 6);
-    index = r_u8(table + index);
+    index = collision_shape_id(index);
     sint32 h2 = r_s16(heights + 4);
-    model = r_u32(0x800A9750) + 40 * index;
-    sint32 dimension = r_s16(model + 34);
+    model = scaled_collision_shape(index);
+    sint32 dimension = model->length;
     sint32 h0 = r_s16(heights), h1 = r_s16(heights + 2);
-    result = sub_80055A9C((uint32)((h3 + h2 - h0 - h1) >> 1), (uint32)dimension);
+    result = vector_bearing((uint32)((h3 + h2 - h0 - h1) >> 1), (uint32)dimension);
     index = r_u16(object + 32);
-    table = r_u32(0x800A8548);
     w_u16(object + 224, result);
     h1 = r_s16(heights + 2);
-    index = r_u8(table + index);
+    index = collision_shape_id(index);
     h2 = r_s16(heights + 4);
-    model = r_u32(0x800A9750) + 40 * index;
-    dimension = r_s16(model + 36);
+    model = scaled_collision_shape(index);
+    dimension = model->width;
     h3 = r_s16(heights + 6);
     h0 = r_s16(heights);
-    result = sub_80055A9C((uint32)((h2 + h1 - h3 - h0) >> 1), (uint32)dimension);
+    result = vector_bearing((uint32)((h2 + h1 - h3 - h0) >> 1), (uint32)dimension);
     value = r_u16(object + 560);
     uint32 airborne = r_u8(object + 67);
     w_u16(object + 228, result);
@@ -1228,15 +1044,14 @@ uint32 sub_80027024(uint32 object)
     {
         draft_call_adapter(0x80023388, object);
         index = r_u16(object + 32);
-        table = r_u32(0x800A8548);
         h3 = r_s16(object + 140);
-        index = r_u8(table + index);
+        index = collision_shape_id(index);
         h2 = r_s16(object + 124);
-        model = r_u32(0x800A9750) + 40 * index;
-        dimension = r_s16(model + 34);
+        model = scaled_collision_shape(index);
+        dimension = model->length;
         h0 = r_s16(object + 92);
         h1 = r_s16(object + 108);
-        w_u16(object + 80, sub_80055A9C((uint32)((h3 + h2 - h0 - h1) >> 1), (uint32)dimension));
+        w_u16(object + 80, vector_bearing((uint32)((h3 + h2 - h0 - h1) >> 1), (uint32)dimension));
     }
     x = (uint32)r_s16(object + 224);
     y = (uint32)r_s16(object + 226);
@@ -1245,8 +1060,8 @@ uint32 sub_80027024(uint32 object)
     result = r_u16(object + 228);
     w_u16(object + 82, value);
     w_u16(object + 84, result);
-    draft_call_adapter(0x80054D38, x, y, z, object + 36);
-    uint32 time = r_u32(0x800A63D8);
+    make_scene_rotation(x, y, z, object + 36);
+    uint32 time = (frame_ticks << 16);
     if (time)
         w_u32(gp + 0x128, time);
     sint32 vertical = (sint32)((r_u32(object + 24) - r_u32(object + 248)) << 16), divisor = (sint32)time >> 16;
@@ -1257,39 +1072,39 @@ uint32 sub_80027024(uint32 object)
             abort();
         w_u32(object + 492, (uint32)(vertical / divisor));
     }
-    model = draft_r3_vehicle_model(object, 0x800A90AC);
-    draft_call_adapter(0x80029970, object, (uint32)r_s16(model + 32), 0, 1, object + 244);
+    model = collision_shape(collision_shape_id(r_u16(object + 32u)));
+    queue_actor_contact(object, (uint32)model->height, 0, 1, object + 244);
     sint32 sound;
-    if (r_u32(gp + 0x94) && r_s32(object + 484) > 0 && r_s32(0x800A7E10) > 0)
+    if (r_u32(gp + 0x94) && r_s32(object + 484) > 0 && (sint32)player_state.fuel > 0)
     {
-        draft_call_adapter(0x80063450, object);
-        sound = r_s16(gp + 0x84);
-        draft_call_adapter(0x800361FC, (uint32)sound, 192);
+        emit_vehicle_sprites(object);
+        sound = vehicle_audio.nitro;
+        sound_set_volume((uint32)sound, 192);
     }
     else
     {
-        sound = r_s16(gp + 0x84);
+        sound = vehicle_audio.nitro;
         if (sound != -1)
-            draft_call_adapter(0x800361FC, (uint32)sound, 0);
+            sound_set_volume((uint32)sound, 0);
     }
     x = r_u32(object + 244);
     y = r_u32(object + 20);
     z = r_u32(object + 252);
     value = r_u32(object + 28);
-    uint32 distance = (uint32)draft_call_adapter(0x80069BE0, x - y, z - value);
+    uint32 distance = vector_length(x - y, z - value);
     uint32 factor = (uint32)(r_s32(object + 472) >> 19) + 1;
     value = r_u32(gp + 0x74) + distance * factor;
     w_u32(gp + 0x74, value);
     if (value > 100000)
     {
         if (!r_u32(gp + 0x6C))
-            w_u32(0x800A7E10, r_u32(0x800A7E10) - 1);
+            player_state.fuel = player_state.fuel - 1;
         w_u32(gp + 0x74, 0);
     }
-    if (r_s32(0x800A7E10) <= 0)
+    if ((sint32)player_state.fuel <= 0)
     {
-        w_u32(0x800A8538, 728160);
-        w_u32(gp + 0x9C, 728160);
+        player_state.speed_limit = 728160;
+        player_state.base_speed = 728160;
     }
     uint32 force_mask = 0, excluded_mask = 0;
     for (uint32 i = 0; i < 4; ++i)
@@ -1309,16 +1124,15 @@ uint32 sub_80027024(uint32 object)
             material = r_u8(0x800A6BA0 + i);
         }
         force_mask |= value << i;
-        w_u8(surface + i, material);
+        surface[i] = (uint8)material;
     }
-    // The original old-position argument is unused by 80061A78
-    draft_call_adapter(0x80061A78, object, object + 596, surface, force_mask, excluded_mask, 4);
+    update_wheel_tracks(object, surface, force_mask, excluded_mask, 4);
     w_u8(object + 581, 0);
     if (!(r_u32(0x800A8398) & 64))
         w_u32(gp + 0x156C, 0);
     else if (!(r_u32(gp + 0x156C) & 64))
     {
-        if ((sint16)draft_call_adapter(0x8003CB98, object) == -1)
+        if ((sint16)fire_selected_weapon(object) == -1)
             w_u32(gp + 0x156C, r_u32(0x800A8398));
         else
             w_u32(gp + 0x156C, 0);
@@ -1331,7 +1145,7 @@ uint32 sub_80027024(uint32 object)
     buttons = r_u32(0x800A8398);
     w_u32(object + 580, (r_u32(object + 580) & 0xFFFFFFF) | ((buttons & 4) ? 0x10000000 : 0));
     sint32 scaled_speed = r_s32(object + 472) >> 8;
-    uint32 owner = r_u32(0x800A7BAC);
+    ACTOR *owner = mission_targets.player;
     z = r_u32(object + 28);
     y = r_u32(object + 24);
     result = (uint32)r_s16(object + 226);
@@ -1344,114 +1158,114 @@ uint32 sub_80027024(uint32 object)
     draft_call_adapter(0x80026BC4, owner);
     if (!r_u32(0x800A9760))
     {
-        if (r_s16(gp + 0x7C) == 1 && r_s32(0x800A86A0) < 513)
+        if (r_s16(gp + 0x7C) == 1 && (sint32)player_state.health < 513)
         {
             w_u16(gp + 0x7C, 2);
-            draft_call_adapter(0x80062D90, object + 552, object, 1);
+            start_trail_emitter(object, 1);
         }
-        if (!r_s16(gp + 0x7C) && r_s32(0x800A86A0) < 1025)
+        if (!r_s16(gp + 0x7C) && (sint32)player_state.health < 1025)
         {
             w_u16(gp + 0x7C, 1);
-            draft_call_adapter(0x80062D90, object + 552, object, 0);
+            start_trail_emitter(object, 0);
         }
         sint32 state = r_s16(gp + 0x7C);
-        if (state == 2 && r_s32(0x800A86A0) >= 513)
+        if (state == 2 && (sint32)player_state.health >= 513)
         {
             w_u16(gp + 0x7C, 1);
-            draft_call_adapter(0x80062D90, object + 552, object, 0);
+            start_trail_emitter(object, 0);
             state = r_s16(gp + 0x7C);
         }
-        if (state == 1 && r_s32(0x800A86A0) >= 1025)
+        if (state == 1 && (sint32)player_state.health >= 1025)
         {
             w_u16(gp + 0x7C, 0);
-            w_u32(object + 552, 0);
+            object->trail_emitter = NULL;
         }
     }
     sint32 timer = r_s32(gp + 0x94);
     if (timer <= 0)
     {
-        value = r_u32(gp + 0x9C);
-        sound = r_s16(gp + 0x84);
-        w_u32(0x800A8538, value);
-        draft_call_adapter(0x80035988, (uint32)sound);
-        w_u16(gp + 0x84, -1);
+        value = player_state.base_speed;
+        sound = vehicle_audio.nitro;
+        player_state.speed_limit = value;
+        sound_stop_voice((uint32)sound);
+        vehicle_audio.nitro = -1;
     }
     else
     {
-        timer = (sint32)((uint32)timer - r_u32(0x800A9010));
+        timer = (sint32)((uint32)timer - frame_ticks);
         w_u32(gp + 0x94, (uint32)timer);
         if (timer <= 0)
         {
-            value = r_u32(gp + 0x9C);
+            value = player_state.base_speed;
             w_u32(gp + 0x94, 0);
-            w_u32(0x800A8538, value);
+            player_state.speed_limit = value;
         }
     }
     if (r_u8(gp + 0x1578) < 10 && r_u8(gp + 0x1579) < 10 && r_u8(gp + 0x157A) < 10 && r_u8(gp + 0x157B) < 10)
     {
-        draft_call_adapter(0x8002E310, object + 20, normal, terrainout);
+        terrain_height(object + 20, normal, terrainout, NULL);
         int water = r_u8(gp + 0x1578) == 6 || r_u8(gp + 0x1579) == 6 || r_u8(gp + 0x157A) == 6 || r_u8(gp + 0x157B) == 6;
         if (water && r_s16(terrainout) == 6 && !r_u8(object + 67))
         {
             w_u32(object, 0x80029968);
             w_u16(gp + 0x3A08, r_u8(0x800A7E83));
             draft_call_adapter(0x8005E2BC, 2);
-            sound = r_s16(gp + 0x86);
+            sound = vehicle_audio.engine;
             w_u16(gp + 0x7C, 0);
-            w_u32(object + 552, 0);
-            draft_call_adapter(0x80035988, (uint32)sound);
-            draft_call_adapter(0x80035988, (uint32)r_s16(gp + 0x8C));
+            object->trail_emitter = NULL;
+            sound_stop_voice((uint32)sound);
+            sound_stop_voice(vehicle_audio.skid);
             x = (uint32)r_s16(object + 74);
             y = (uint32)r_s16(object + 68);
-            w_u16(0x800A9734, 3);
+            mission_result = 3;
             w_u32(object + 476, 0);
             w_u32(object + 480, 0);
-            draft_call_adapter(0x80030F08, x, y, 1);
+            queue_message(x, y, 1);
             w_u32(gp + 0xA0, 0);
-            return draft_scratch_result(native_stack_mark, draft_call_adapter(0x80054934, object, 0));
+            return draft_scratch_result(native_stack_mark, start_sinking(object, 0));
         }
     }
     else
     {
-        if (r_s32(0x800A7E10) < 100 && r_s32(0x800A7C6C) > 0 && draft_r3_vehicle_surface(17))
+        if ((sint32)player_state.fuel < 100 && (sint32)player_credits > 0 && draft_r3_vehicle_surface(17))
         {
-            sint32 step = r_s16(0x800A63DA);
+            sint32 step = (sint16)frame_ticks;
             value = r_u16(gp + 0x78) - (uint32)step;
             w_u16(gp + 0x78, value);
             if ((sint16)value <= 0)
             {
                 w_u16(gp + 0x78, 8);
-                uint32 fuel = r_u32(0x800A7E10);
-                uint32 money = r_u32(0x800A7C6C);
-                w_u32(0x800A7E10, fuel + 1);
-                w_u32(0x800A7C6C, money - 5);
-                draft_call_adapter(0x80035A08, 54, 6000, 128, 0);
-                if (r_u32(0x800A8538) == 728160)
+                uint32 fuel = player_state.fuel;
+                uint32 money = player_credits;
+                player_state.fuel = fuel + 1;
+                player_credits = money - 5;
+                sound_play(54, 6000, 128, NULL);
+                if (player_state.speed_limit == 728160)
                 {
-                    uint32 speed = 18204 * (uint32)(sint32)(sint16)draft_call_adapter(0x8003D654);
-                    w_u32(0x800A8538, speed);
-                    w_u32(gp + 0x9C, speed);
+                    uint32 speed = 18204 * (uint32)(sint32)(sint16)engine_speed();
+                    player_state.speed_limit = speed;
+                    player_state.base_speed = speed;
                 }
             }
         }
-        if (r_s32(0x800A86A0) < 2048 && r_s32(0x800A7C6C) > 0 && draft_r3_vehicle_surface(18))
+        if ((sint32)player_state.health < 2048 && (sint32)player_credits > 0 && draft_r3_vehicle_surface(18))
         {
-            value = r_u32(0x800A63D8);
-            uint32 health = r_u32(0x800A86A0);
-            w_u32(0x800A5C4C, 4095);
+            value = (frame_ticks << 16);
+            uint32 health = player_state.health;
+            sound_mix.reverb_depth = 4095;
             sint32 step = (sint32)(value << 2) >> 16;
             health += (uint32)step;
             sint32 cost = (sint32)((uint32)step * 5) >> 2;
-            uint32 money = r_u32(0x800A7C6C);
-            w_u32(0x800A86A0, health);
-            w_u32(0x800A7C6C, money - (uint32)cost);
+            uint32 money = player_credits;
+            player_state.health = health;
+            player_credits = money - (uint32)cost;
             if ((sint32)health >= 2049)
-                w_u32(0x800A86A0, 2048);
-            draft_call_adapter(0x80035A08, 54, 6000, 128, 0);
+                player_state.health = 2048;
+            sound_play(54, 6000, 128, NULL);
         }
     }
-    if (r_s32(0x800A7C6C) < 0)
-        w_u32(0x800A7C6C, 0);
+    if ((sint32)player_credits < 0)
+        player_credits = 0;
     uint32 visible = r_u8(0x800A7E80);
     w_u16(0x800A8704, 0);
     w_u16(0x800A8706, 0);

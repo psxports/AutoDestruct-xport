@@ -56,6 +56,41 @@ APP_SOURCES := \
 	../../../src/native_call_dispatch_3.c \
 	../../../src/native_mdec.c \
 	../../../src/native_disabled_services.c \
+	../../../src/game_time.c \
+	../../../src/game_display.c \
+	../../../src/scene_memory.c \
+	../../../src/game_random.c \
+	../../../src/ambient_spawn.c \
+	../../../src/map_objects.c \
+	../../../src/map_window.c \
+	../../../src/placement_effect.c \
+	../../../src/object_heap.c \
+	../../../src/segment_collision.c \
+	../../../src/road_network.c \
+	../../../src/scene_actors.c \
+	../../../src/scene_models.c \
+	../../../src/model_render.c \
+	../../../src/camera_view.c \
+	../../../src/scene_lighting.c \
+	../../../src/collision_shapes.c \
+	../../../src/sprite_effects.c \
+	../../../src/sound_bank.c \
+	../../../src/sound_voices.c \
+	../../../src/actor_animation.c \
+	../../../src/sinking.c \
+	../../../src/actor_contacts.c \
+	../../../src/ground_effects.c \
+	../../../src/weapons.c \
+	../../../src/projectiles.c \
+	../../../src/guidance.c \
+	../../../src/reticles.c \
+	../../../src/mission.c \
+	../../../src/mission_messages.c \
+	../../../src/mission_targets.c \
+	../../../src/mission_triggers.c \
+	../../../src/mission_pickups.c \
+	../../../src/player_state.c \
+	../../../src/game_trig.c \
 	../../../src/native_input.c \
 	../../../src/native_spu_binding.c \
 	../../../src/native_spu_common.c \

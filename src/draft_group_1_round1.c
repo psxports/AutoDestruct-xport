@@ -1,3 +1,19 @@
+#include "player_state.h"
+#include "mission.h"
+#include "actor_contacts.h"
+#include "sound_voices.h"
+#include "camera_view.h"
+#include "sound_bank.h"
+#include "collision_shapes.h"
+#include "model_render.h"
+#include "road_network.h"
+#include "map_objects.h"
+#include "segment_collision.h"
+#include "psx_gpu.h"
+#include "game_random.h"
+#include "game_display.h"
+#include "game_time.h"
+#include "game_trig.h"
 #include "psx.h"
 #include "draft_signatures.h"
 #include "native_debug_memory.h"
@@ -26,59 +42,6 @@ uint32 sub_80025874(uint32 a1, uint32 a2, uint32 a3)
     draft_scratch_release(native_stack_mark);
 }
 
-// FUNCTION_MARKER sub_8006F1D0
-uint32 sub_8006F1D0(uint32 a1)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 result;
-    // TODO Bind original BIOS and SDK targets
-    // Deliver elapsed interrupts before clearing the flag for a new wait
-    psx_native_poll_events();
-    draft_call_adapter(0x800796DCu);
-    w_u32(0x800A8550u, 0u);
-    result = (uint32)draft_call_adapter(0x80079C20u);
-    if (a1 == 0u)
-    {
-        // Service native interrupts while waiting for the VBlank callback
-        while (r_u32(0x800A8550u) == 0u)
-        {
-            if (VSync(0) < 0)
-                abort();
-        }
-        result = 0u;
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-// FUNCTION_MARKER sub_80064CEC
-uint32 sub_80064CEC(uint32 a1)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 old = r_u32(0x800A7484u), next = old + 1u, result;
-    native_debug_heap_event(2, a1, 0);
-    w_u32(0x800AA6A8u + old * 4u, a1);
-    w_u32(0x800A7484u, next);
-    if (next == 2048u)
-        w_u32(0x800A7484u, 0u);
-    next = r_u32(0x800A7484u);
-    result = next - 1u;
-    if (next == r_u32(0x800A7488u))
-    {
-        w_u32(0x800A7484u, result);
-        // TODO Bind original target 0x80064E78
-        draft_call_adapter(0x80064E78u);
-        result = r_u32(0x800A7484u) + 1u;
-        w_u32(0x800A7484u, result);
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
 // FUNCTION_MARKER sub_80044534
 uint32 sub_80044534(uint32 a1, uint32 a2, uint32 a3, uint32 a4)
 {
@@ -89,70 +52,18 @@ uint32 sub_80044534(uint32 a1, uint32 a2, uint32 a3, uint32 a4)
     draft_scratch_release(native_stack_mark);
 }
 
-// FUNCTION_MARKER sub_80045E18
-uint32 sub_80045E18(uint32 a1, uint32 a2)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    sint32 mode = (sint16)r_u16(0x800A9734u);
-    if (mode == 0)
-        return draft_scratch_result(native_stack_mark, (uint64)(0u));
-    if (mode == 1)
-    {
-        sub_80030F08((uint32)(sint32)(sint16)r_u16(a2 + 4u), (uint32)(sint32)(sint16)r_u16(a1 + 68u), 2u);
-        w_u16(a2 + 4u, 0xFFFFu);
-    }
-    else if (mode == 2)
-    {
-        sub_80030F08((uint32)(sint32)(sint16)r_u16(a2 + 6u), (uint32)(sint32)(sint16)r_u16(a1 + 68u), 3u);
-        w_u16(a2 + 6u, 0xFFFFu);
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(r_u32(0x800A9760u) == 0u));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-// FUNCTION_MARKER sub_8004510C
-uint32 sub_8004510C(uint32 a1, uint32 a2)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 result = (uint32)(sint32)(sint16)r_u16(0x800A9A78u);
-    if ((sint16)r_u16(0x800A9014u) <= 0 && result != 0u)
-        return draft_scratch_result(native_stack_mark, (uint64)(result));
-    result = a2 << 16;
-    if ((sint16)a2 < 0)
-        return draft_scratch_result(native_stack_mark, (uint64)(result));
-    result = (sint16)r_u16(0x800A7F3Eu) < (sint16)a2;
-    if (result != 0u)
-        return draft_scratch_result(native_stack_mark, (uint64)(result));
-    {
-        uint32 player = r_u32(0x800A7BACu);
-        // TODO Bind original target 0x80069BE0
-        result = (uint32)draft_call_adapter(0x80069BE0u, r_u32(player + 20u) - r_u32(a1), r_u32(player + 28u) - r_u32(a1 + 8u));
-    }
-    if ((sint32)result < (sint32)r_u32(0x800A6EE0u))
-    {
-        w_u32(0x800A6EE0u, result);
-        w_u16(0x800A9A78u, a2);
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
 // FUNCTION_MARKER sub_8005603C
 uint32 sub_8005603C(uint32 a1, uint32 a2)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
-    uint32 angle = r_u16(a1 + 76u) & 0xFFFu, offset = 500u * r_u32(0x800A6224u), tile = r_u32(0x800A84FCu) + a2 * 8u;
-    uint32 cosine = (uint32)(sint32)(sint16)r_u16(0x800102E0u + angle * 2u), sine = (uint32)(sint32)(sint16)r_u16(0x80010AE0u + angle * 2u), result;
-    w_u32(a1 + 68u, ((r_u32(tile) & 0x3FFu) << 9) + (uint32)((sint32)((uint32)-900 * cosine + offset * sine) >> 12));
+    uint32 angle = r_u16(a1 + 76u) & 0xFFFu, offset = 500u * (uint32)mission_data.lane_sign, tile = road_node(a2)->position;
+    uint32 cosine = (uint32)game_sine[angle], sine = (uint32)game_cosine[angle], result;
+    w_u32(a1 + 68u, ((tile & 0x3FFu) << 9) + (uint32)((sint32)((uint32)-900 * cosine + offset * sine) >> 12));
     angle = r_u16(a1 + 76u) & 0xFFFu;
-    cosine = (uint32)(sint32)(sint16)r_u16(0x800102E0u + angle * 2u);
-    sine = (uint32)(sint32)(sint16)r_u16(0x80010AE0u + angle * 2u);
-    result = (((r_u32(tile) >> 10) & 0x3FFu) << 9) + (uint32)((sint32)((uint32)-900 * sine - offset * cosine) >> 12);
+    cosine = (uint32)game_sine[angle];
+    sine = (uint32)game_cosine[angle];
+    result = (((tile >> 10) & 0x3FFu) << 9) + (uint32)((sint32)((uint32)-900 * sine - offset * cosine) >> 12);
     w_u32(a1 + 72u, result);
     return draft_scratch_result(native_stack_mark, (uint64)(result));
 
@@ -180,9 +91,8 @@ uint32 sub_80049814(uint32 a1)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
-    // TODO Bind original target 0x80069BE0
-    sint32 distance = (sint32)(uint32)draft_call_adapter(0x80069BE0u, r_u32(a1 + 92u) - r_u32(a1 + 20u), r_u32(a1 + 96u) - r_u32(a1 + 28u));
-    uint32 limit = ((uint32)draft_call_adapter(0x80069BE0u, r_u32(a1 + 100u), r_u32(a1 + 104u)) * r_u32(0x800A9010u)) >> 4;
+    sint32 distance = (sint32)vector_length(r_u32(a1 + 92u) - r_u32(a1 + 20u), r_u32(a1 + 96u) - r_u32(a1 + 28u));
+    uint32 limit = (vector_length(r_u32(a1 + 100u), r_u32(a1 + 104u)) * frame_ticks) >> 4;
     if ((sint32)limit < 256)
         limit = 256u;
     if ((sint32)limit >= 2049)
@@ -203,42 +113,16 @@ uint32 sub_800283D4(uint32 a1, uint32 a2, uint32 a3)
     uint32 native_stack_mark = draft_scratch_mark();
 
     uint32 position = draft_scratch_adapter(12u), tag = draft_scratch_adapter(8u), normal = draft_scratch_adapter(8u), height, material;
-    uint32 half_height = (uint32)((sint32)(r_u16(r_u32(0x800A90ACu) + 40u * r_u8(r_u32(0x800A8548u) + r_u16(a1 + 32u)) + 32u) << 16) >> 17);
+    uint32 half_height = (uint32)((sint32)((uint32)(uint16)collision_shape(collision_shape_id(r_u16(a1 + 32u)))->height << 16) >> 17);
     w_u32(position, r_u32(a1 + 20u));
     w_u32(position + 8u, r_u32(a1 + 28u));
     w_u32(position + 4u, r_u32(a1 + 24u) - 256u + half_height);
-    // TODO Bind original target 0x8002E310
-    height = 0u - (uint32)draft_call_adapter(0x8002E310u, position, normal, tag);
+    height = 0u - terrain_height(position, normal, tag, NULL);
     material = (uint32)(sint32)(sint16)r_u16(tag);
     for (uint32 index = 0u; index < 4u; ++index)
         if (r_u16(a3 + 2u * index) != 0u)
             w_u16(a2 + 16u * index + 4u, material == 6u ? height : 0u - r_u16(a3 + index * 2u));
     return draft_scratch_result(native_stack_mark, (uint64)(4u << 16));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-// FUNCTION_MARKER sub_8004BAA4
-uint32 sub_8004BAA4(uint32 a1, uint32 a2)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 result = 0u;
-    for (sint32 index = 0; (sint16)index < (sint16)r_u16(0x800A6094u); ++index)
-    {
-        uint32 entry = 0x800A8930u + (uint32)(sint32)(sint16)index * 4u, object = r_u32(entry);
-        if ((sint16)r_u16(a1 + 70u) != (sint16)r_u16(object + 70u) && r_u8(object + 64u) != 0u)
-        {
-            // TODO Bind original target 0x80069BE0
-            sint32 distance = (sint32)(uint32)draft_call_adapter(0x80069BE0u, r_u32(object + 20u) - r_u32(a1 + 20u), r_u32(object + 28u) - r_u32(a1 + 28u));
-            if (distance < (sint32)a2 && (sub_8002EAE4(r_u32(entry) + 20u, a1 + 20u, 0u) << 16) != 0u)
-            {
-                a2 = (uint32)distance;
-                result = r_u32(entry);
-            }
-        }
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
 
     draft_scratch_release(native_stack_mark);
 }
@@ -256,7 +140,7 @@ uint32 sub_80070568(void)
     result = sub_80070788(r_u32(0x800A6464u));
     if (result != 0u)
     {
-        sub_800389DC();
+        controller_buttons();
         sub_8006F338();
         sub_800707D4(buttons);
         // TODO Bind original targets 0x800703B4 and 0x8006FCB4
@@ -273,24 +157,6 @@ uint32 sub_80070568(void)
     draft_scratch_release(native_stack_mark);
 }
 
-// FUNCTION_MARKER sub_80021368
-uint32 sub_80021368(void)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 packet;
-    // TODO Bind original SDK targets 0x800836DC and 0x8008358C
-    draft_call_adapter(0x800836DCu, (uint32)(sint32)(sint16)r_u16(0x800A821Cu), (uint32)(sint32)(sint16)r_u16(0x800A821Eu));
-    draft_call_adapter(0x8008358Cu, (uint32)(sint32)(sint16)r_u16(0x800A821Au));
-    packet = sub_800213F4(r_u32(0x800A9A74u), r_u32(0x800A865Cu), (uint32)(sint32)(sint16)r_u16(0x800A8220u), (uint32)(sint32)(sint16)r_u16(0x800A8222u), (uint32)(sint32)(sint16)r_u16(0x800A8224u), (uint32)(sint32)(sint16)r_u16(0x800A8226u));
-    w_u32(0x800A865Cu, packet);
-    packet = sub_800214C8(r_u32(0x800A9A74u), packet);
-    w_u32(0x800A865Cu, packet);
-    return draft_scratch_result(native_stack_mark, (uint64)(packet));
-
-    draft_scratch_release(native_stack_mark);
-}
-
 // FUNCTION_MARKER sub_80037864
 uint32 sub_80037864(void)
 {
@@ -299,7 +165,7 @@ uint32 sub_80037864(void)
     uint32 result, location, retry;
     if ((sint32)r_u32(0x800A966Cu) > 0)
     {
-        result = r_u32(0x800A966Cu) - r_u32(0x800A9010u);
+        result = r_u32(0x800A966Cu) - frame_ticks;
         w_u32(0x800A966Cu, result);
         return draft_scratch_result(native_stack_mark, (uint64)(result));
     }
@@ -337,43 +203,6 @@ uint32 sub_80037864(void)
     draft_scratch_release(native_stack_mark);
 }
 
-// FUNCTION_MARKER sub_8006A0A0
-uint32 sub_8006A0A0(uint32 a1, uint32 a2)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 count = r_u32(r_u32(0x800A84FCu) + 8u * a1 + 4u) & 15u, first, selected;
-    if (count == 0u)
-        return draft_scratch_result(native_stack_mark, (uint64)(a2));
-    // TODO Bind original target 0x80069A50
-    first = sub_80069A50() % count;
-    selected = first;
-    for (uint32 pass = 0u; pass < 2u; ++pass)
-    {
-        uint32 index = pass == 0u ? first : 0u, end = pass == 0u ? count : first;
-        while (index < end)
-        {
-            uint32 candidate = sub_80069D8C(a1, index);
-            if (candidate != a2)
-            {
-                uint32 flags = r_u32(r_u32(0x800A84FCu) + candidate * 8u + 4u);
-                if ((flags & 0x400u) == 0u)
-                {
-                    uint32 link = (uint32)((sint32)flags >> 11) + index;
-                    uint32 connection = r_u32(r_u32(0x800A7E2Cu) + (link << 2));
-                    selected = candidate;
-                    if ((connection >> 12) == 0xFFFFFu && (flags & 0x300u) == 0u)
-                        return draft_scratch_result(native_stack_mark, (uint64)(candidate));
-                }
-            }
-            ++index;
-        }
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(selected));
-
-    draft_scratch_release(native_stack_mark);
-}
-
 // FUNCTION_MARKER sub_8004C8F4
 uint32 sub_8004C8F4(uint32 a1, uint32 a2)
 {
@@ -381,20 +210,18 @@ uint32 sub_8004C8F4(uint32 a1, uint32 a2)
 
     uint32 angle = r_u16(a1 + 182u) & 0xFFFu, x = r_u32(a2), z = r_u32(a2 + 8u);
     sint32 dx = (sint32)((x - r_u32(a1 + 100u)) << 8) >> 8, dz = (sint32)((z - r_u32(a1 + 104u)) << 8) >> 8;
-    sint32 cosine = (sint16)r_u16(0x800102E0u + 2u * angle) >> 4, sine = (sint16)r_u16(0x80010AE0u + 2u * angle) >> 4;
+    sint32 cosine = game_sine[angle] >> 4, sine = game_cosine[angle] >> 4;
     uint32 forward = (uint32)((sint32)((uint32)dx * (uint32)cosine + (uint32)dz * (uint32)sine) >> 11), lateral = (uint32)((sint32)((uint32)dx * (uint32)sine - (uint32)dz * (uint32)cosine) >> 10), result;
-    // TODO Bind original target 0x80069BE0
-    if ((uint32)draft_call_adapter(0x80069BE0u, x, z) >= 4097u)
+    if (vector_length(x, z) >= 4097u)
     {
-        forward += (uint32)((sint16)r_u16(0x800102E0u + 2u * (r_u16(a1 + 108u) & 0xFFFu)) >> 9);
-        lateral += (uint32)((sint16)r_u16(0x800102E0u + 2u * (r_u16(a1 + 110u) & 0xFFFu)) >> 9);
+        forward += (uint32)(game_sine[r_u16(a1 + 108u) & 0xFFFu] >> 9);
+        lateral += (uint32)(game_sine[r_u16(a1 + 110u) & 0xFFFu] >> 9);
     }
-    w_u16(a1 + 108u, r_u16(a1 + 108u) + ((16128u * (uint32)((sint32)r_u32(0x800A63D8u) >> 8)) >> 16));
-    w_u16(a1 + 110u, r_u16(a1 + 110u) + ((19712u * (uint32)((sint32)r_u32(0x800A63D8u) >> 8)) >> 16));
-    // TODO Bind original target 0x80055764
-    result = (uint32)draft_call_adapter(0x80055764u, (uint32)(sint32)(sint16)r_u16(a1 + 186u), forward, 4u);
+    w_u16(a1 + 108u, r_u16(a1 + 108u) + ((16128u * (frame_ticks << 8)) >> 16));
+    w_u16(a1 + 110u, r_u16(a1 + 110u) + ((19712u * (frame_ticks << 8)) >> 16));
+    result = (uint32)approach_angle((uint32)(sint32)(sint16)r_u16(a1 + 186u), forward, 4u);
     w_u16(a1 + 186u, result);
-    result = (uint32)draft_call_adapter(0x80055764u, (uint32)(sint32)(sint16)r_u16(a1 + 184u), lateral, 4u);
+    result = (uint32)approach_angle((uint32)(sint32)(sint16)r_u16(a1 + 184u), lateral, 4u);
     w_u16(a1 + 184u, result);
     {
         sint32 value = (sint16)r_u16(a1 + 186u), absolute = value < 0 ? -value : value;
@@ -410,146 +237,13 @@ uint32 sub_8004C8F4(uint32 a1, uint32 a2)
     draft_scratch_release(native_stack_mark);
 }
 
-// FUNCTION_MARKER sub_80040F94
-uint32 sub_80040F94(uint32 object)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 first = draft_scratch_adapter(24u), second = first + 12u, i, angle, value;
-    sint32 distance;
-    for (i = 0; i < 12; i += 4)
-    {
-        value = r_u32(object + 20u + i);
-        w_u32(first + i, value);
-        w_u32(second + i, value);
-    }
-    value = r_u16(object + 446u);
-    if (value)
-    {
-        w_u16(object + 448u, value);
-        w_u16(object + 446u, 0);
-    }
-    angle = r_u16(object + 448u) & 4095u;
-    w_u32(second, r_u32(second) + (uint32)((sint16)r_u16(0x800102E0u + angle * 2u) >> 1));
-    w_u32(second + 8u, r_u32(second + 8u) + (uint32)((sint16)r_u16(0x80010AE0u + angle * 2u) >> 1));
-    if (sub_8002F3FC(first, second) << 16)
-    {
-        value = sub_80055A9C(r_u32(first), r_u32(first + 8u));
-        w_u16(object + 446u, value);
-        sub_80069A50();
-        value = r_u16(object + 446u);
-        w_u16(object + 446u, value - 1024u);
-        if ((uint16)(value - 1024u) == 0)
-            w_u16(object + 446u, value - 1023u);
-    }
-    // TODO Bind original target 0x80069BE0
-    distance = (sint32)draft_call_adapter(0x80069BE0u, r_u32(second) - r_u32(object + 20u), r_u32(second + 8u) - r_u32(object + 28u));
-    w_u16(object + 444u, distance > 32767 ? 32767u : (uint32)distance);
-    return draft_scratch_result(native_stack_mark, (uint64)(distance > 32767));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-// FUNCTION_MARKER sub_8004E53C
-uint32 sub_8004E53C(uint32 object, uint32 a2, uint32 a3, uint32 enabled)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 desired = (a2 + a3) << 10, result;
-    sint32 amount, distance, rate, factor;
-    if (r_u32(object + 292u) != desired)
-    {
-        amount = (sint32)(desired - r_u32(object + 280u) + 512u) >> 10;
-        w_u32(object + 292u, desired);
-        if (amount < 0)
-            amount = -amount;
-        w_u32(object + 288u, (uint32)amount * (enabled ? 4u : 2u));
-    }
-    // TODO Bind original target 0x80069BE0
-    result = (uint32)draft_call_adapter(0x80069BE0u, r_u32(object + 100u), r_u32(object + 104u));
-    distance = (sint32)result;
-    rate = (sint32)r_u32(object + 288u);
-    if (rate > 0)
-    {
-        if (distance < 2048 && enabled)
-            factor = rate >= 1360 ? 16 : 15 * rate / 1360 + 1;
-        else
-        {
-            result = distance < 10240;
-            if (enabled)
-                return draft_scratch_result(native_stack_mark, (uint64)(result));
-            factor = distance >= 10240 ? 32 : (sint32)((uint32)distance << 4) / 10240 + 16;
-        }
-        // TODO Bind original target 0x8006B198
-        uint32 tick = (uint32)((sint32)(r_u32(0x800A63D8u) + 512u) >> 10);
-        uint32 step = tick * (uint32)factor + 32;
-        result = (uint32)draft_call_adapter(0x8006B198u, object + 280u, (uint32)((sint32)step >> 6));
-        w_u32(object + 24u, result);
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-// FUNCTION_MARKER sub_800369E0
-uint32 sub_800369E0(uint32 position, uint32 status, uint32 volume, uint32 sample)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    sint32 voice = -1, index;
-    uint32 record, hardware, mask, value;
-    if (r_s16(0x800A7BECu) != 1u || (sint8)r_u8(status) >= 0)
-        return draft_scratch_result(native_stack_mark, (uint64)(0xffffffffu));
-    // TODO Bind original target 0x80086EE4
-    for (index = 14; index < 24; ++index)
-    {
-        value = (uint32)draft_call_adapter(0x80086EE4u, 1u << index);
-        if (value == 0u || value == 3u)
-        {
-            voice = index;
-            break;
-        }
-    }
-    if (voice < 0)
-        return draft_scratch_result(native_stack_mark, (uint64)(0xffffffffu));
-    record = 0x800A7C78u + (uint32)voice * 16u;
-    hardware = 0x800BBEFCu + (uint32)voice * 64u;
-    w_u16(record, volume);
-    w_u32(record + 8u, position);
-    w_u32(record + 12u, status);
-    w_u8(status, (uint32)voice);
-    w_u32(hardware + 4u, 147u);
-    w_u16(hardware + 20u, volume);
-    value = r_u32(0x800A7FC0u + (uint32)(sint32)(sint16)sample * 8u);
-    w_u32(hardware + 32u, value);
-    value = r_u32(0x800A7FC0u + (uint32)(sint32)(sint16)sample * 8u);
-    mask = 1u << voice;
-    w_u32(hardware, mask);
-    w_u16(hardware + 8u, 0);
-    w_u16(hardware + 10u, 0);
-    w_u32(hardware + 28u, value);
-    if ((sint16)sub_80036434(r_u32(record + 8u), (uint32)voice) == -1)
-    {
-        w_u8(status, 254u);
-        w_u32(record + 12u, 0x800A7DFCu);
-        return draft_scratch_result(native_stack_mark, (uint64)(0xfffffffeu));
-    }
-    // TODO Bind original sound SDK targets
-    draft_call_adapter(0x80086EBCu, hardware);
-    draft_call_adapter(0x800899C0u, 1u, mask);
-    return draft_scratch_result(native_stack_mark, (uint64)((uint32)(sint32)(sint8)voice));
-
-    draft_scratch_release(native_stack_mark);
-}
-
 static sint32 draft11_div(sint32 n, sint32 d);
 
 static uint32 draft11_image(uint32 rect, uint32 x, uint32 width, uint32 source)
 {
     w_u16(rect, x);
     w_u16(rect + 4u, width);
-    // TODO Bind original DrawSync and LoadImage SDK targets
-    draft_call_adapter(0x8007FF6Cu, 0u);
+    DrawSync(0);
     return (uint32)draft_call_adapter(0x80080230u, rect, source);
 }
 
@@ -563,7 +257,7 @@ uint32 sub_80057DD8(void)
     w_u16(rect + 2u, 481);
     w_u16(rect + 6u, 1);
     draft11_image(rect, 320, 64, 0x800A72C8u);
-    amount = (sint32)r_u32(0x800A7E10u);
+    amount = (sint32)player_state.fuel;
     if (amount > 0)
     {
         numerator = (sint32)((uint32)amount << 24) / 800;
@@ -581,7 +275,7 @@ uint32 sub_80057DD8(void)
     amount = (sint32)r_u32(0x800A84ACu);
     if (amount > 0)
     {
-        numerator = (sint32)r_u32(0x800A8538u);
+        numerator = (sint32)player_state.speed_limit;
         numerator = numerator > 2184479 ? (sint32)(409u * (uint32)(numerator >> 8)) >> 16 : 53;
         denominator = (sint32)(((uint32)numerator << 24) + ((numerator & 128) ? 8191u : 0u)) >> 21;
         amount = r_s32(0x800A84AC);
@@ -612,17 +306,16 @@ uint32 sub_800498D4(uint32 object, uint32 input_angle)
     angle = (sint16)(angle - 16);
     for (index = 0; index < 2; ++index)
     {
-        x = (sint32)r_u32(object + 20u) + (sint16)r_u16(0x800102E0u + ((uint32)angle & 4095u) * 2u) / 3;
+        x = (sint32)r_u32(object + 20u) + game_sine[(uint32)angle & 4095u] / 3;
         y = (sint32)(r_u32(object + 24u) - 400u);
-        z = (sint32)r_u32(object + 28u) + (sint16)r_u16(0x80010AE0u + ((uint32)angle & 4095u) * 2u) / 3;
+        z = (sint32)r_u32(object + 28u) + game_cosine[(uint32)angle & 4095u] / 3;
         w_u32(scratch, (uint32)x);
         w_u32(scratch + 4u, (uint32)y);
         w_u32(scratch + 8u, (uint32)z);
         cell = 80 * (z >> 12) + (x >> 12);
-        if ((r_u8(r_u32(0x800A9980u) + (uint32)(cell >> 3)) >> ((uint32)(cell % 8) & 31u)) & 1u)
+        if (map_probe_enabled(cell))
         {
-            // TODO Bind original target 0x8002E310
-            draft_call_adapter(0x8002E310u, scratch, normal, tag);
+            terrain_height(scratch, normal, tag, NULL);
             delta = (sint32)(r_u32(scratch + 4u) - r_u32(object + 24u));
             if (delta < 0)
                 delta = -delta;
@@ -636,39 +329,44 @@ uint32 sub_800498D4(uint32 object, uint32 input_angle)
     draft_scratch_release(native_stack_mark);
 }
 
-// FUNCTION_MARKER sub_8001A838
-uint32 sub_8001A838(uint32 packet, uint32 vertices, uint32 source, uint32 ot, uint32 a5, uint32 depth_bias, uint32 count, uint32 next)
+uint32 draw_gouraud_triangles(uint32 packet, const MODEL_RENDER *render, const uint32 *source, uint32 count, const uint32 **next)
 {
-    uint32 native_stack_mark = draft_scratch_mark();
+    MODEL_VERTICES vertices = render->vertices;
+    uint32 ot = render->ordering;
+    uint32 depth_bias = render->depth_bias;
+    FUNCTION_MARKER(0x8001A838u, "1.EXE");
 
-    uint32 i, j, address, depth, entry;
+    const MODEL_VERTEX *address;
+    uint32 i, j, depth, entry;
     for (i = 0; i < count; ++i)
     {
+        const GOURAUD_TRIANGLE *face = (const GOURAUD_TRIANGLE *)source;
+        source += 5;
         for (j = 0; j < 3; ++j)
         {
-            address = vertices + 8u * r_u16(source + 10u + j * 4u);
-            xport_gte_write_data(j * 2u, r_u32(address));
-            xport_gte_write_data(j * 2u + 1u, r_u32(address + 4u));
+            address = model_vertex(vertices, face->corner[j].point);
+            xport_gte_write_data(j * 2u, address->words[0]);
+            xport_gte_write_data(j * 2u + 1u, address->words[1]);
         }
-        draft_gte_command_adapter(0x280030u);
+        xport_gte_execute(0x280030u);
         for (j = 0; j < 3; ++j)
         {
-            address = vertices + 8u * r_u16(source + 8u + j * 4u);
-            xport_gte_write_data(j * 2u, r_u32(address));
-            xport_gte_write_data(j * 2u + 1u, r_u32(address + 4u));
+            address = model_vertex(vertices, face->corner[j].normal);
+            xport_gte_write_data(j * 2u, address->words[0]);
+            xport_gte_write_data(j * 2u + 1u, address->words[1]);
         }
-        draft_gte_command_adapter(0x1400006u);
-        xport_gte_write_data(6u, r_u32(source + 4u));
+        xport_gte_execute(0x1400006u);
+        xport_gte_write_data(6u, face->color);
         if ((sint32)xport_gte_read_data(24u) >= 0)
         {
-            draft_gte_command_adapter(0x158002Du);
+            xport_gte_execute(0x158002Du);
             depth = xport_gte_read_data(7u);
             if (depth)
             {
                 w_u32(packet + 8u, xport_gte_read_data(12u));
                 w_u32(packet + 16u, xport_gte_read_data(13u));
                 w_u32(packet + 24u, xport_gte_read_data(14u));
-                draft_gte_command_adapter(0x118043Fu);
+                xport_gte_execute(0x118043Fu);
                 entry = ot + 4u * (depth_bias + (depth >> 3));
                 w_u32(packet, (r_u32(entry) & 0xffffffu) | 0x6000000u);
                 w_u32(entry, (r_u32(entry) & 0xff000000u) | (packet & 0xffffffu));
@@ -678,12 +376,9 @@ uint32 sub_8001A838(uint32 packet, uint32 vertices, uint32 source, uint32 ot, ui
                 packet += 28u;
             }
         }
-        source += 20u;
     }
-    w_u32(next, source);
-    return draft_scratch_result(native_stack_mark, (uint64)(packet));
-
-    draft_scratch_release(native_stack_mark);
+    *next = source;
+    return packet;
 }
 
 // FUNCTION_MARKER sub_80071B4C
@@ -692,7 +387,7 @@ uint32 sub_80071B4C(uint32 list)
     uint32 native_stack_mark = draft_scratch_mark();
 
     uint32 colors[4] = {r_u32(0x800A64D8u), r_u32(0x800A64DCu), r_u32(0x800A64E0u), r_u32(0x800A64E4u)}, x = 0, value, text;
-    sint32 kind = (sint16)sub_80037BB8();
+    sint32 kind = (sint16)controller_kind();
     while ((value = r_u8(list++)) != 255u)
     {
         if (kind == -1)
@@ -708,7 +403,7 @@ uint32 sub_80071B4C(uint32 list)
             }
             else
                 colors[value] = 0x9f9f9fu;
-            sub_800727B0();
+            controller_apply_layout();
         }
     }
     if (kind != -1)
@@ -723,71 +418,7 @@ uint32 sub_80071B4C(uint32 list)
             sub_80044534(colors[3], 0x8009213Cu, (uint32)-107, 86);
         sub_80044534(0x9f9f9fu, 0x800A64E8u, (uint32)-115, 73);
     }
-    // TODO Bind original target 0x80020C60
-    return draft_scratch_result(native_stack_mark, (uint64)((uint32)draft_call_adapter(0x80020C60u, 199u, r_u32(0x800A9A74u), 0x3f3f3fu, 2u, (uint32)-160, 78u, 320u, 28u)));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-// FUNCTION_MARKER sub_8002EAE4
-uint32 sub_8002EAE4(uint32 a1, uint32 a2, uint32 update)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 scratch = draft_scratch_adapter(24u), next = scratch + 12u, j;
-    sint32 dx = (sint32)(r_u32(a2) - r_u32(a1)), dy = (sint32)(r_u32(a2 + 4u) - r_u32(a1 + 4u)), dz = (sint32)(r_u32(a2 + 8u) - r_u32(a1 + 8u));
-    sint32 ax = dx < 0 ? -dx : dx, az = dz < 0 ? -dz : dz, sx, sy, sz, delta;
-    uint32 axis;
-    if (dx == 0 && dz == 0)
-        return draft_scratch_result(native_stack_mark, (uint64)(0));
-    for (j = 0; j < 12; j += 4)
-        w_u32(scratch + j, r_u32(a1 + j));
-    if (az < ax)
-    {
-        sx = (dx < 0 ? -2048 : 2048);
-        sy = (sint32)((uint32)dy << 11) / ax;
-        sz = (sint32)((uint32)dz << 11) / ax;
-        axis = 0;
-    }
-    else
-    {
-        if (dz == 0)
-            return draft_scratch_result(native_stack_mark, (uint64)(0));
-        sx = (sint32)((uint32)dx << 11) / az;
-        sy = (sint32)((uint32)dy << 11) / az;
-        sz = dz < 0 ? -2048 : 2048;
-        axis = 8;
-    }
-    for (;;)
-    {
-        delta = (sint32)(r_u32(scratch + axis) - r_u32(a2 + axis));
-        if (delta < 0)
-            delta = -delta;
-        if (delta < 2049)
-        {
-            for (j = 0; j < 12; j += 4)
-                w_u32(next + j, r_u32(a2 + j));
-            if ((sub_8002F3FC(scratch, next) << 16) == 0)
-                return draft_scratch_result(native_stack_mark, (uint64)(1));
-            break;
-        }
-        w_u32(next, r_u32(scratch) + (uint32)sx);
-        w_u32(next + 4u, r_u32(scratch + 4u) + (uint32)sy);
-        w_u32(next + 8u, r_u32(scratch + 8u) + (uint32)sz);
-        if (sub_8002F3FC(scratch, next) << 16)
-            break;
-        for (j = 0; j < 12; j += 4)
-            w_u32(scratch + j, r_u32(next + j));
-    }
-    if (update << 16)
-    {
-        for (j = 0; j < 12; j += 4)
-        {
-            w_u32(a1 + j, r_u32(scratch + j));
-            w_u32(a2 + j, r_u32(next + j));
-        }
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(0));
+    return draft_scratch_result(native_stack_mark, (uint64)((uint32)queue_blended_tile(199u, 0x3f3f3fu, 2u, -160, 78u, 320u, 28u)));
 
     draft_scratch_release(native_stack_mark);
 }
@@ -811,7 +442,7 @@ uint32 sub_800284E8(uint32 state, uint32 acceleration, uint32 damping, uint32 of
     if (position < target)
     {
         packed = r_u32(state + 12);
-        sint32 time = r_s32(0x800A63D8) >> 8;
+        sint32 time = (sint32)(frame_ticks << 8);
         sint32 velocity = (sint32)(packed << 4) >> 12;
         sint32 displacement = (sint32)((uint32)velocity * (uint32)time) >> 16;
         uint32 increment = (uint32)((sint32)acceleration >> 8) * (uint32)time;
@@ -840,7 +471,7 @@ uint32 sub_800284E8(uint32 state, uint32 acceleration, uint32 damping, uint32 of
                 w_u32(state + 12, (packed & 0xf0000000) | (product & 0x0fffffff));
             }
             packed = r_u32(state + 12);
-            sint32 time = r_s32(0x800A63D8) >> 8;
+            sint32 time = (sint32)(frame_ticks << 8);
             sint32 velocity = (sint32)(packed << 4) >> 12;
             sint32 displacement = (sint32)((uint32)velocity * (uint32)time) >> 16;
             w_u16(state, r_u16(state) + (uint32)displacement);
@@ -892,192 +523,6 @@ static sint32 draft11_div(sint32 n, sint32 d)
     return n / d;
 }
 
-static sint32 draft11_segment_div(sint32 numerator, sint32 denominator)
-{
-    if (denominator == 0)
-    {
-        xport_mips_break(7);
-        return 0;
-    }
-    if (denominator == -1 && numerator == (sint32)0x80000000)
-    {
-        xport_mips_break(6);
-        return 0;
-    }
-    return numerator / denominator;
-}
-
-// FUNCTION_MARKER sub_8002F7E0
-uint32 sub_8002F7E0(uint32 ua, uint32 ub, uint32 point, uint32 uc, uint32 ud, uint32 ue, uint32 uf, uint32 normal, uint32 us, uint32 ut)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    sint32 a = (sint32)ua, b = (sint32)ub, c = (sint32)uc, d = (sint32)ud, e = (sint32)ue, f = (sint32)uf, s = (sint32)us, t = (sint32)ut;
-    sint32 px = (sint32)r_u32(point), pz = (sint32)r_u32(point + 8u), x, z = b, k, q, m, n, sx = -2, sz = -2, lo, hi, za, zb, length, distance, third;
-    uint32 result = 4, angle;
-    if (a == px && (c == e || b == pz))
-        return draft_scratch_result(native_stack_mark, (uint64)(0));
-    if ((b == pz || c == e) && d == f)
-        return draft_scratch_result(native_stack_mark, (uint64)(0));
-    if (e == c)
-    {
-        x = e;
-        if (b != pz)
-            z = (sint32)(ub + (uint32)((sint32)(us * (ua - ue)) >> 10));
-    }
-    else
-    {
-        x = a;
-        if (f == d)
-        {
-            z = f;
-            if (px != a)
-                x = (sint32)(ua + (uint32)((sint32)((uf - ub) * ut) >> 10));
-        }
-        else if (px == a)
-            z = (sint32)(ud + (uint32)draft11_segment_div((sint32)((ud - uf) * (uc - ua)), (sint32)(ue - uc)));
-        else if (pz == b)
-            x = (sint32)(uc + (uint32)draft11_segment_div((sint32)((ub - ud) * (ue - uc)), (sint32)(uf - ud)));
-        else
-        {
-            k = draft11_segment_div((sint32)((ud - uf) << 10), (sint32)(ue - uc));
-            if (s == k)
-                return draft_scratch_result(native_stack_mark, (uint64)(0));
-            q = draft11_segment_div((sint32)((((ub - ud) << 10) + us * ua - (uint32)k * uc) << 4), (sint32)(us - (uint32)k));
-            m = s < 0 ? (sint32)(0 - us) : s;
-            n = k < 0 ? (sint32)(0 - (uint32)k) : k;
-            z = n >= m ? (sint32)(ub + (uint32)((sint32)(us * ((ua << 4) - (uint32)q)) >> 14)) : (sint32)(ud + (uint32)((sint32)((uint32)k * ((uc << 4) - (uint32)q)) >> 14));
-            x = q >> 4;
-        }
-    }
-    if (px < a)
-    {
-        sx = 2;
-        lo = px;
-        hi = a;
-    }
-    else
-    {
-        lo = a;
-        hi = px;
-    }
-    if (pz < b)
-    {
-        sz = 2;
-        za = pz;
-        zb = b;
-    }
-    else
-    {
-        za = b;
-        zb = pz;
-    }
-    if (x < lo || x > hi || z < za || z > zb || x < (c < e ? c : e) || x > (c < e ? e : c) || z < (d < f ? d : f) || z > (d < f ? f : d))
-        return draft_scratch_result(native_stack_mark, (uint64)(0));
-    length = (sint32)((ue - uc) * (ue - uc) + (uf - ud) * (uf - ud));
-    third = length / 3;
-    distance = (sint32)(((uint32)x - uc) * ((uint32)x - uc) + ((uint32)z - ud) * ((uint32)z - ud));
-    if (distance <= third)
-        result = 1;
-    else if (distance < (sint32)((uint32)third << 1))
-        result = 2;
-    w_u32(point, (uint32)x + (uint32)sx);
-    w_u32(point + 8u, (uint32)z + (uint32)sz);
-    if (e == c)
-    {
-        w_u32(normal, (uint32)(((sint32)(uf - ud) >> 31) | 1) << 16);
-        w_u32(normal + 8u, 0);
-    }
-    else if (f == d)
-    {
-        w_u32(normal, 0);
-        w_u32(normal + 8u, (uint32)(((sint32)(uc - ue) >> 31) | 1) << 16);
-    }
-    else
-    {
-        angle = sub_80055A9C(ue - uc, uf - ud) & 4095u;
-        w_u32(normal, (uint32)(16 * (sint16)r_u16(0x80010AE0u + angle * 2u)));
-        angle = sub_80055A9C(ue - uc, uf - ud) & 4095u;
-        w_u32(normal + 8u, (uint32)(-16 * (sint16)r_u16(0x800102E0u + angle * 2u)));
-    }
-    return draft_scratch_result(native_stack_mark, (uint64)(result));
-
-    draft_scratch_release(native_stack_mark);
-}
-
-// FUNCTION_MARKER sub_80036584
-uint32 sub_80036584(uint32 position, uint32 voice_input)
-{
-    uint32 native_stack_mark = draft_scratch_mark();
-
-    uint32 scratch = draft_scratch_adapter(20u), vector = scratch + 12u, record, hardware, factor;
-    sint32 voice = (sint16)voice_input, left, right, angle, distance, change, level, pan, value;
-    sint64 product;
-    w_u32(vector, r_u32(0x800A5C58u));
-    w_u32(vector + 4u, r_u32(0x800A5C5Cu));
-    // TODO Bind original matrix transform and distance targets
-    sub_80031B6C(0x800A7EF4u, vector, scratch);
-    left = (sint32)draft_call_adapter(0x80069BE0u, r_u32(0x800A7EE4u) + r_u32(scratch) - r_u32(position), r_u32(0x800A7EECu) + r_u32(scratch + 8u) - r_u32(position + 8u));
-    w_u16(vector, 136);
-    sub_80031B6C(0x800A7EF4u, vector, scratch);
-    right = (sint32)draft_call_adapter(0x80069BE0u, r_u32(0x800A7EE4u) + r_u32(scratch) - r_u32(position), r_u32(0x800A7EECu) + r_u32(scratch + 8u) - r_u32(position + 8u));
-    angle = (sub_80055A9C(r_u32(0x800A7EE4u) - r_u32(position), r_u32(0x800A7EECu) - r_u32(position + 8u)) - r_u16(0x800A7E7Cu)) & 4095;
-    if (angle >= 2049)
-        angle -= 4096;
-    distance = (sint32)draft_call_adapter(0x80069BE0u, r_u32(0x800A7EE4u) - r_u32(position), r_u32(0x800A7EECu) - r_u32(position + 8u));
-    record = 0x800A7C78u + (uint32)voice * 16u;
-    hardware = 0x800BBEFCu + (uint32)voice * 64u;
-    change = (sint32)((uint32)distance - r_u32(record + 4u)) >> 1;
-    if (change >= 128)
-        change = 127;
-    if (change < -127)
-        change = -127;
-    level = (sint32)((uint32)right + (uint32)left) >> 7;
-    factor = r_u8(0x8008B97C + (uint32)(r_s16(record) >> 8));
-    if (level == 0)
-        level = 1;
-    // TODO Bind original voice status SDK target
-    if (draft_call_adapter(0x80086EE4u, 1u << ((uint32)voice & 31)) != 1u || (uint32)level + 126 >= 253u)
-        return draft_scratch_result(native_stack_mark, (uint64)(0xffffffffu));
-    w_u16(hardware + 20u, r_u16(record) - (uint32)r_s16(0x800A956C + (uint32)change * 2) * factor);
-    pan = r_u8(0x800A8234u + (uint32)(uint8)(angle >> 3));
-    if (angle > 0)
-        pan = -pan;
-    pan = (sint16)((uint32)pan << 7);
-    level = (right >> 6) + 128;
-    if (level < 0)
-        level = 0;
-    if (level > 255)
-        level = 255;
-    value = (((sint32)r_u8(0x800A83A0u + (uint32)level) << 7) + pan) >> 1;
-    value = (sint32)((uint32)value * (uint32)r_s16(0x800A9D6C));
-    product = (sint64)value * (sint32)0x80020009;
-    value = ((sint32)((uint32)(sint32)(product >> 32) + (uint32)value) >> 13) - (value >> 31);
-    w_u16(hardware + 8, (uint32)value);
-    if (value & 0x8000)
-        w_u16(hardware + 8, 0);
-    pan = r_u8(0x800A8234u + (uint32)(uint8)(angle >> 3));
-    if (angle < 0)
-        pan = -pan;
-    pan = (sint16)((uint32)pan << 7);
-    level = (left >> 6) + 128;
-    if (level < 0)
-        level = 0;
-    if (level > 255)
-        level = 255;
-    value = (((sint32)r_u8(0x800A83A0u + (uint32)level) << 7) + pan) >> 1;
-    value = (sint32)((uint32)value * (uint32)r_s16(0x800A9D6C));
-    product = (sint64)value * (sint32)0x80020009;
-    value = ((sint32)((uint32)(sint32)(product >> 32) + (uint32)value) >> 13) - (value >> 31);
-    w_u16(hardware + 10, (uint32)value);
-    if (value & 0x8000)
-        w_u16(hardware + 10, 0);
-    w_u32(record + 4u, (uint32)distance);
-    return draft_scratch_result(native_stack_mark, (uint64)(r_u16(hardware + 10u) ? (uint32)voice : 0xffffffffu));
-
-    draft_scratch_release(native_stack_mark);
-}
-
 static sint32 draft11_angle(sint32 value)
 {
     value &= 4095;
@@ -1091,12 +536,12 @@ static sint32 draft11_abs(sint32 value)
 
 static sint32 draft11_cos(uint32 angle)
 {
-    return (sint16)r_u16(0x800102E0u + (angle & 4095u) * 2u);
+    return game_sine[angle & 4095u];
 }
 
 static sint32 draft11_sin(uint32 angle)
 {
-    return (sint16)r_u16(0x80010AE0u + (angle & 4095u) * 2u);
+    return game_cosine[angle & 4095u];
 }
 
 // FUNCTION_MARKER sub_80047CF0
@@ -1117,7 +562,7 @@ uint32 sub_80047CF0(uint32 parameters)
     }
     target = r_u32(parameters + 4);
     object = r_u32(parameters);
-    desired = (sint32)sub_80055A9C(r_u32(target) - r_u32(object + 20), r_u32(target + 8) - r_u32(object + 28));
+    desired = (sint32)vector_bearing(r_u32(target) - r_u32(object + 20), r_u32(target + 8) - r_u32(object + 28));
     object = r_u32(parameters);
     heading = r_u16(object + 182);
     turn = draft11_angle((sint32)((uint32)desired - (uint32)heading));
@@ -1126,7 +571,7 @@ uint32 sub_80047CF0(uint32 parameters)
     if (difference >= 129)
         base = 20000;
     velocity = r_u32(parameters + 8);
-    speed = (sint32)draft_call_adapter(0x80069BE0, r_u32(velocity), r_u32(velocity + 8));
+    speed = (sint32)vector_length(r_u32(velocity), r_u32(velocity + 8));
     product = (sint64)(sint32)0xb60b60b7 * (difference << 8);
     attenuation = 2048 - ((((sint32)(product >> 32) + (difference << 8)) >> 7) - ((difference << 8) >> 31));
     if (attenuation & 0x8000)
@@ -1167,7 +612,7 @@ uint32 sub_80047CF0(uint32 parameters)
     else
     {
         result = (sint16)(steering / 3) >> 6;
-        tick = r_s32(0x800A63D8) >> 8;
+        tick = (sint32)(frame_ticks << 8);
         result = (sint32)(((uint32)result << 8) * (uint32)tick) >> 16;
         result = (sint32)(60 * (uint32)result);
         divisor = r_s32(0x800A56C0);
@@ -1177,7 +622,7 @@ uint32 sub_80047CF0(uint32 parameters)
     if (limit >= speed)
     {
         velocity = r_u32(parameters + 8);
-        heading = (sint32)sub_80055A9C(r_u32(velocity), r_u32(velocity + 8));
+        heading = (sint32)vector_bearing(r_u32(velocity), r_u32(velocity + 8));
         result = (sint32)(r_u32(parameters + 12) - (uint32)speed) / 100;
         object = r_u32(parameters);
         thrust = (sint32)((uint32)result * (uint32)draft11_sin((uint32)heading - (uint32)r_s16(object + 182))) >> 12;
@@ -1193,7 +638,7 @@ uint32 sub_80047CF0(uint32 parameters)
     else
     {
         result = (sint32)((uint32)energy * (uint32)draft11_cos((uint32)turn));
-        tick = r_s32(0x800A63D8) >> 8;
+        tick = (sint32)(frame_ticks << 8);
         result = draft11_abs(result) / 8000;
         result = (sint32)((uint32)result << 16) >> 8;
         result = (sint32)((uint32)result * (uint32)tick) >> 16;
@@ -1207,7 +652,7 @@ uint32 sub_80047CF0(uint32 parameters)
         drag = draft11_abs((sint32)(r_u32(parameters + 16) << 1));
     }
     result = r_s8(object + 87);
-    step = r_u32(0x800A9010);
+    step = frame_ticks;
     thrust = (sint32)((uint32)thrust * ((uint32)result * step));
     heading = r_u16(object + 182) & 4095;
     result = draft11_cos((uint32)heading);
@@ -1219,18 +664,18 @@ uint32 sub_80047CF0(uint32 parameters)
     velocity = r_u32(parameters + 8);
     x = (sint32)(increment_x + r_u32(velocity));
     z = (sint32)(increment_z + r_u32(velocity + 8));
-    newheading = (sint32)sub_80055A9C((uint32)x, (uint32)z);
+    newheading = (sint32)vector_bearing((uint32)x, (uint32)z);
     object = r_u32(parameters);
     heading = r_u16(object + 182);
     newdifference = draft11_abs(draft11_angle((sint32)((uint32)newheading - (uint32)heading)));
     if (newdifference < 32)
         newheading = heading;
-    magnitude = (sint32)((uint32)draft_call_adapter(0x80069BE0, (uint32)x, (uint32)z) - (uint32)drag);
+    magnitude = (sint32)(vector_length((uint32)x, (uint32)z) - (uint32)drag);
     object = r_u32(parameters);
     if (draft11_abs(turn) < 1024 && newdifference < 1024 && r_u16(object + 178) >= 8001)
     {
         result = (sint32)((uint32)energy * (uint32)draft11_cos((uint32)newheading - (uint32)r_s16(object + 182)));
-        tick = r_s32(0x800A63D8) >> 8;
+        tick = (sint32)(frame_ticks << 8);
         result = draft11_abs(result / 4400);
         result = (sint32)((uint32)result << 16) >> 8;
         result = (sint32)((uint32)result * (uint32)tick) >> 16;
@@ -1240,7 +685,7 @@ uint32 sub_80047CF0(uint32 parameters)
     else
     {
         result = draft11_cos((uint32)newheading - (uint32)r_s16(object + 182));
-        tick = r_s32(0x800A63D8) >> 8;
+        tick = (sint32)(frame_ticks << 8);
         result = draft11_abs((sint32)((uint32)energy * (uint32)result) >> 15);
         result = (sint32)((uint32)result << 16) >> 8;
         result = (sint32)((uint32)result * (uint32)tick) >> 16;
@@ -1256,7 +701,7 @@ uint32 sub_80047CF0(uint32 parameters)
     velocity = r_u32(parameters + 8);
     w_u32(velocity, (uint32)result);
     velocity_z = (uint32)loss * (uint32)draft11_sin((uint32)newheading);
-    step = r_u32(0x800A9010);
+    step = frame_ticks;
     divisor = r_s32(0x800A56C0);
     result = (sint32)((uint32)x * step) >> 8;
     increment_x = (uint32)draft11_div((sint32)(60 * (uint32)result), divisor);
@@ -1275,22 +720,13 @@ uint32 sub_80047CF0(uint32 parameters)
     return draft_scratch_result(native_stack_mark, object);
 }
 
-static uint32 draft11_actor_model(uint32 object)
-{
-    uint32 index = r_u16(object + 32);
-    uint32 map = r_u32(0x800A8548);
-    uint32 model = r_u8(map + index);
-    uint32 models = r_u32(0x800A90AC);
-    return models + model * 40;
-}
-
 // FUNCTION_MARKER sub_8004D184
 uint32 sub_8004D184(uint32 object)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
     uint32 scratch = draft_scratch_adapter(76), previous = scratch, motion = scratch + 12, target = scratch + 24, normal = scratch + 40, tag = scratch + 48;
-    uint32 i, sum = 0, result, code, x, y_word, z, index, map, models, flags, record, parameter;
+    uint32 i, sum = 0, result, code, x, y_word, z, index, flags, record, parameter;
     sint32 height, delta;
     uint32 ground, y;
     result = sub_8004D04C(object);
@@ -1345,8 +781,11 @@ uint32 sub_8004D184(uint32 object)
     }
     if (r_u8(object + 12u) < 4u)
     {
-        w_u32(object + 320u, 0);
-        if (sub_8002F3FC(previous, object + 20u) << 16)
+        for (uint32 wheel = 0; wheel < 4; ++wheel)
+        {
+            object->track_tags[wheel] = 0;
+        }
+        if (clip_segment_to_map(previous, object + 20u) << 16)
         {
             if (r_u8(object + 88u) == 0)
             {
@@ -1366,17 +805,16 @@ uint32 sub_8004D184(uint32 object)
             w_u32(motion, r_u32(motion) << 8);
             w_u32(motion + 8u, r_u32(motion + 8u) << 8);
             // TODO Bind original target 0x80023918
-            draft_call_adapter(0x80023918u, r_u32(previous), r_u32(previous + 8u), motion, motion + 8u);
+            reflect_motion(r_u32(previous), r_u32(previous + 8u), motion, motion + 8u);
             w_u32(motion, (uint32)((sint32)r_u32(motion) >> 8));
             w_u32(motion + 8u, (uint32)((sint32)r_u32(motion + 8u) >> 8));
         }
         else
             w_u8(object + 88u, 0);
-        height = (sint16)r_u16(draft11_actor_model(object) + 32) >> 1;
+        height = collision_shape(collision_shape_id(r_u16(object + 32u)))->height >> 1;
         w_u32(object + 24u, r_u32(object + 24u) + (uint32)height);
-        // TODO Bind original target 0x8002E310
-        result = (uint32)draft_call_adapter(0x8002E310u, object + 20u, normal, tag);
-        height = (sint16)r_u16(draft11_actor_model(object) + 32) >> 1;
+        result = terrain_height(object + 20u, normal, tag, NULL);
+        height = collision_shape(collision_shape_id(r_u16(object + 32u)))->height >> 1;
         y = r_u32(object + 24);
         ground = 0 - result - (uint32)height;
         delta = (sint32)(y - ground);
@@ -1384,50 +822,46 @@ uint32 sub_8004D184(uint32 object)
             delta = (sint32)(ground - y);
         if (delta >= 512)
         {
-            height = (sint16)r_u16(draft11_actor_model(object) + 32) >> 1;
+            height = collision_shape(collision_shape_id(r_u16(object + 32u)))->height >> 1;
             ground = r_u32(object + 24) - (uint32)height;
         }
         w_u32(object + 24, ground);
-        map = r_u32(0x800A8548);
-        models = r_u32(0x800A90AC);
         for (i = 0; i < 4; ++i)
         {
             record = object + i * 16;
             w_u16(record + 202, ground);
             w_u16(record + 200, ground);
             index = r_u16(object + 32);
-            code = r_u8(map + index);
+            code = collision_shape_id(index);
             flags = r_u32(record + 208);
-            height = (sint16)r_u16(models + code * 40 + 32) >> 1;
+            height = collision_shape(code)->height >> 1;
             w_u32(record + 208, flags & 0xfff0ffff);
             w_u16(record + 204, ground + (uint32)height);
         }
         index = r_u16(object + 32);
         w_u8(object + 266, 0);
         w_u8(object + 267, 0);
-        map = r_u32(0x800A8548);
         w_u16(object + 264, ground);
-        code = r_u8(map + index);
-        models = r_u32(0x800A90AC);
-        height = (sint16)r_u16(models + code * 40 + 32) >> 1;
+        code = collision_shape_id(index);
+        height = collision_shape(code)->height >> 1;
         w_u32(object + 268, ground + (uint32)height);
-        sub_80036CFC(object + 194u);
-        sub_80036CFC(object + 324u);
+        sound_stop_loop(&object->voice);
+        sound_stop_loop(&object->skid_voice);
     }
     else
     {
         sub_8004C8F4(object, motion);
-        if (sub_8004CAD4(object, motion, previous, object + 200u) && (uint32)draft_call_adapter(0x80069BE0u, r_u32(motion), r_u32(motion + 8u)) >= 1281u)
-            sub_800369E0(object + 20u, object + 324u, 1000, 56);
+        if (sub_8004CAD4(object, motion, previous, object + 200u) && vector_length(r_u32(motion), r_u32(motion + 8u)) >= 1281u)
+            sound_start_loop(object, &object->skid_voice, 1000, 56);
         else
-            sub_80036CFC(object + 324u);
-        height = r_s16(draft11_actor_model(object) + 32);
-        sub_80029970(object, (uint32)height, 2, 1, previous);
+            sound_stop_loop(&object->skid_voice);
+        height = collision_shape(collision_shape_id(r_u16(object + 32u)))->height;
+        queue_actor_contact(object, (uint32)height, 2, 1, previous);
         code = r_u8(object + 197);
         if (code == 12)
-            sub_800369E0(object + 20, object + 194, 1000, 42);
+            sound_start_loop(object, &object->voice, 1000, 42);
         else
-            sub_800369E0(object + 20, object + 194, 3000, 11);
+            sound_start_loop(object, &object->voice, 3000, 11);
     }
     w_u32(object + 100u, r_u32(motion));
     w_u32(object + 104u, r_u32(motion + 8u));
@@ -1442,7 +876,7 @@ uint32 sub_8004D184(uint32 object)
         w_u8(object + 89u, 0);
     else
     {
-        result -= (uint32)r_s16(0x800A63DA);
+        result -= (uint32)(sint16)frame_ticks;
         w_u8(object + 89u, result);
     }
     return draft_scratch_result(native_stack_mark, (uint64)(result));
@@ -1450,33 +884,27 @@ uint32 sub_8004D184(uint32 object)
     draft_scratch_release(native_stack_mark);
 }
 
-static void draft11_vertex(uint32 grid, uint32 index, uint32 slot)
-{
-    xport_gte_write_data(slot * 2u, r_u32(grid + index * 8u));
-    xport_gte_write_data(slot * 2u + 1u, r_u32(grid + index * 8u + 4u));
-}
-
-static uint32 draft11_quad(uint32 packet, uint32 grid, uint32 uv, uint32 ot, uint32 clut, uint32 page, uint32 bias, uint32 a, uint32 b, uint32 c, uint32 d, uint32 require_depth)
+static uint32 emit_two_sided_subquad(uint32 packet, MODEL_VERTEX *grid, MODEL_ATTRIBUTE *uv, uint32 ot, uint32 clut, uint32 page, uint32 bias, uint32 a, uint32 b, uint32 c, uint32 d, uint32 require_depth)
 {
     uint32 depth, entry;
-    draft11_vertex(grid, a, 0);
-    draft11_vertex(grid, b, 1);
-    draft11_vertex(grid, c, 2);
+    load_model_vertex(grid + a, 0);
+    load_model_vertex(grid + b, 1);
+    load_model_vertex(grid + c, 2);
     draft_gte_command_adapter(0x280030u);
-    draft11_vertex(grid, d, 0);
+    load_model_vertex(grid + d, 0);
     w_u32(packet + 8u, xport_gte_read_data(12));
     w_u32(packet + 16u, xport_gte_read_data(13));
     w_u32(packet + 24u, xport_gte_read_data(14));
     draft_gte_command_adapter(0x180001u);
-    w_u32(packet + 36u, r_u32(uv + d * 4u));
+    w_u32(packet + 36u, uv[d].word);
     draft_gte_command_adapter(0x168002Eu);
     depth = xport_gte_read_data(7);
     if (require_depth && depth == 0)
         return packet;
     w_u32(packet + 32u, xport_gte_read_data(14));
-    w_u32(packet + 12u, clut | r_u32(uv + a * 4u));
-    w_u32(packet + 20u, page | r_u32(uv + b * 4u));
-    w_u32(packet + 28u, r_u32(uv + c * 4u));
+    w_u32(packet + 12u, clut | uv[a].word);
+    w_u32(packet + 20u, page | uv[b].word);
+    w_u32(packet + 28u, uv[c].word);
     entry = ot + 4u * (bias + (depth >> 3));
     w_u32(packet, (r_u32(entry) & 0xffffffu) | 0x9000000u);
     w_u32(entry, (r_u32(entry) & 0xff000000u) | (packet & 0xffffffu));
@@ -1484,24 +912,23 @@ static uint32 draft11_quad(uint32 packet, uint32 grid, uint32 uv, uint32 ot, uin
     return packet + 40u;
 }
 
-// FUNCTION_MARKER sub_8001D204
-uint32 sub_8001D204(uint32 projected, uint32 packet, uint32 vertices, uint32 source, uint32 ot, uint32 uv, uint32 grid, uint32 clut, uint32 page, uint32 bias)
+uint32 subdivide_two_sided_quad(uint32 packet, uint32 ot, MODEL_ATTRIBUTE *uv, MODEL_VERTEX *grid, uint32 clut, uint32 page, uint32 bias)
 {
-    uint32 native_stack_mark = draft_scratch_mark();
+    FUNCTION_MARKER(0x8001D204u, "1.EXE");
 
-    uint32 bases[4] = {0, 1, 3, 4}, pairs[5][2] = {{0, 1}, {0, 3}, {1, 3}, {1, 4}, {4, 3}}, midpoint_order[5] = {0, 1, 2, 4, 3}, q, i, j, b, flag;
+    uint32 bases[4] = {0, 1, 3, 4}, q, i, b, flag;
     sint32 area;
     uint32 points[4], allright, allleft, allbottom, alltop;
     for (q = 0; q < 4; ++q)
     {
         b = bases[q];
-        draft11_vertex(grid, b, 0);
-        draft11_vertex(grid, b + 1u, 1);
-        draft11_vertex(grid, b + 3u, 2);
-        draft_gte_command_adapter(0x280030u);
-        draft11_vertex(grid, b + 4u, 0);
+        load_model_vertex(grid + b, 0);
+        load_model_vertex(grid + b + 1u, 1);
+        load_model_vertex(grid + b + 3u, 2);
+        xport_gte_execute(0x280030u);
+        load_model_vertex(grid + b + 4u, 0);
         flag = draft_gte_control_adapter(31);
-        draft_gte_command_adapter(0x1400006u);
+        xport_gte_execute(0x1400006u);
         area = (sint32)xport_gte_read_data(24);
         uint32 magnitude = area < 0 ? 0 - (uint32)area : (uint32)area;
         if ((sint32)flag >= 0 && (sint32)magnitude < 1024)
@@ -1510,12 +937,12 @@ uint32 sub_8001D204(uint32 projected, uint32 packet, uint32 vertices, uint32 sou
             w_u32(packet + 8, xport_gte_read_data(12));
             w_u32(packet + 16, xport_gte_read_data(13));
             w_u32(packet + 24, xport_gte_read_data(14));
-            draft_gte_command_adapter(0x180001);
-            w_u32(packet + 12, clut | r_u32(uv + 4 * b));
-            w_u32(packet + 20, page | r_u32(uv + 4 * (b + 1)));
-            w_u32(packet + 28, r_u32(uv + 4 * (b + 3)));
-            w_u32(packet + 36, r_u32(uv + 4 * (b + 4)));
-            draft_gte_command_adapter(0x168002E);
+            xport_gte_execute(0x180001);
+            w_u32(packet + 12, clut | uv[b].word);
+            w_u32(packet + 20, page | uv[(b + 1)].word);
+            w_u32(packet + 28, uv[(b + 3)].word);
+            w_u32(packet + 36, uv[(b + 4)].word);
+            xport_gte_execute(0x168002E);
             w_u32(packet + 32, xport_gte_read_data(14));
             depth = xport_gte_read_data(7);
             entry = ot + 4 * (bias + (depth >> 3));
@@ -1528,12 +955,10 @@ uint32 sub_8001D204(uint32 projected, uint32 packet, uint32 vertices, uint32 sou
         for (i = 0; i < 3; ++i)
         {
             points[i] = xport_gte_read_data(12 + i);
-            w_u32(projected + i * 4, points[i]);
         }
-        draft11_vertex(grid, b + 4u, 0);
-        draft_gte_command_adapter(0x180001u);
+        load_model_vertex(grid + b + 4u, 0);
+        xport_gte_execute(0x180001u);
         points[3] = xport_gte_read_data(14);
-        w_u32(projected + 12, points[3]);
         allright = allleft = allbottom = alltop = 1;
         for (i = 0; i < 4; ++i)
         {
@@ -1545,26 +970,13 @@ uint32 sub_8001D204(uint32 projected, uint32 packet, uint32 vertices, uint32 sou
         }
         if (allright || allleft || allbottom || alltop)
             continue;
-        for (j = 0; j < 3; ++j)
-            for (i = 0; i < 5; ++i)
-            {
-                uint32 index = midpoint_order[i], a = b + pairs[index][0], c = b + pairs[index][1], dest = 9 + index;
-                w_u16(grid + dest * 8u + j * 2u, (uint32)(((sint16)r_u16(grid + a * 8u + j * 2u) + (sint16)r_u16(grid + c * 8u + j * 2u)) >> 1));
-            }
-        for (j = 0; j < 2; ++j)
-            for (i = 0; i < 5; ++i)
-            {
-                uint32 index = midpoint_order[i], a = b + pairs[index][0], c = b + pairs[index][1], dest = 9 + index;
-                w_u8(uv + dest * 4u + j, (r_u8(uv + a * 4u + j) + r_u8(uv + c * 4u + j)) >> 1);
-            }
-        packet = draft11_quad(packet, grid, uv, ot, clut, page, bias, b, 9, 10, 11, 1);
-        packet = draft11_quad(packet, grid, uv, ot, clut, page, bias, 9, b + 1, 11, 12, 1);
-        packet = draft11_quad(packet, grid, uv, ot, clut, page, bias, 10, 11, b + 3, 13, 1);
-        packet = draft11_quad(packet, grid, uv, ot, clut, page, bias, 11, 12, 13, b + 4, 1);
+        split_quad_edges(grid, uv, 0, b);
+        packet = emit_two_sided_subquad(packet, grid, uv, ot, clut, page, bias, b, 9, 10, 11, 1);
+        packet = emit_two_sided_subquad(packet, grid, uv, ot, clut, page, bias, 9, b + 1, 11, 12, 1);
+        packet = emit_two_sided_subquad(packet, grid, uv, ot, clut, page, bias, 10, 11, b + 3, 13, 1);
+        packet = emit_two_sided_subquad(packet, grid, uv, ot, clut, page, bias, 11, 12, 13, b + 4, 1);
     }
-    return draft_scratch_result(native_stack_mark, (uint64)(packet));
-
-    draft_scratch_release(native_stack_mark);
+    return packet;
 }
 
 // FUNCTION_MARKER sub_800287B4
@@ -1574,13 +986,12 @@ uint32 sub_800287B4(uint32 object, uint32 suspension, uint32 damping, uint32 hei
 
     uint32 scratch = draft_scratch_adapter(28u), normal = scratch + 12u, tag = scratch + 20u, i, state, packed, mask = 0, bit = 1, bounce = 0, value;
     sint32 offset, ground, base, time, acceleration, velocity, target, oscillation, mean, delta, divisor;
-    offset = -((sint16)r_u16(r_u32(0x800A90ACu) + 40u * r_u8(r_u32(0x800A8548u) + r_u16(object + 32u)) + 32u) >> 1);
+    offset = -(collision_shape(collision_shape_id(r_u16(object + 32u)))->height >> 1);
     for (i = 0; i < 12; i += 4)
         w_u32(scratch + i, r_u32(object + 20u + i));
     if (offset >= -109)
         w_u32(scratch + 4u, r_u32(scratch + 4u) - 100u);
-    // TODO Bind original ground query target 0x8002E310
-    ground = (sint32)(0 - (uint32)draft_call_adapter(0x8002E310u, scratch, normal, tag));
+    ground = (sint32)(0 - terrain_height(scratch, normal, tag, NULL));
     base = (sint32)r_u32(suspension + 68u);
     if ((sint16)r_u16(suspension + 64u) < (sint32)((uint32)ground - (uint32)offset) && ground)
         base = ground;
@@ -1589,7 +1000,7 @@ uint32 sub_800287B4(uint32 object, uint32 suspension, uint32 damping, uint32 hei
     for (i = 0; i < 4; ++i)
     {
         state = suspension + i * 16u;
-        time = (sint32)r_u32(0x800A63D8u) >> 8;
+        time = (sint32)(frame_ticks << 8);
         w_u16(state + 2u, r_u16(state));
         if (r_u16(state + 4u) == 0)
             w_u16(state + 4u, (uint32)base);
@@ -1600,10 +1011,10 @@ uint32 sub_800287B4(uint32 object, uint32 suspension, uint32 damping, uint32 hei
             if (r_u32(suspension + 64u) & 0xffff0000u)
             {
                 packed = r_u32(state + 12u);
-                time = r_s32(0x800A63D8) >> 8;
+                time = (sint32)(frame_ticks << 8);
                 velocity = (sint32)(packed << 4) >> 12;
                 sint32 displacement = (sint32)((uint32)velocity * (uint32)time) >> 16;
-                acceleration = r_s32(0x800A5740 + i * 4);
+                acceleration = (sint32)suspension_acceleration[i];
                 uint32 increment = (uint32)(acceleration >> 8) * (uint32)time;
                 packed = r_u32(state + 12u);
                 w_u16(state, r_u16(state) + (uint32)displacement);
@@ -1634,18 +1045,18 @@ uint32 sub_800287B4(uint32 object, uint32 suspension, uint32 damping, uint32 hei
         else
         {
             if (r_u8(suspension + 67u))
-                bounce |= sub_800284E8(state, r_u32(0x800A5740u + i * 4u), damping, (uint32)(sint16)offset);
+                bounce |= sub_800284E8(state, suspension_acceleration[i], damping, (uint32)(sint16)offset);
             oscillation = 0;
             value = (uint32)(sint32)(sint16)r_u16(state + 8u);
             if ((sint32)value < 8190)
             {
                 oscillation = (sint32)((uint32)((sint16)r_u16(state + 6u) * draft11_cos(value)) >> 12);
                 w_u16(state + 6u, (uint32)((475 * (sint16)r_u16(state + 6u)) >> 9));
-                w_u16(state + 8u, r_u16(state + 8u) + ((sint32)(r_u32(0x800A63D8) << 7) >> 16));
+                w_u16(state + 8u, r_u16(state + 8u) + (sint32)(frame_ticks << 7));
             }
             w_u16(heights + i * 2u, r_u16(heights + i * 2u) + (uint32)oscillation);
             if (r_u16(object + 56u) == 0)
-                w_u16(0x800A8688u + 2u * r_u8(0x800A5760u + i), r_u16(heights + i * 2u));
+                wheel_travel[suspension_wheels[i]] = r_s16(heights + i * 2u);
         }
         if (ground < (sint32)r_u32(object + 24u))
             w_u16(state, r_u16(state) + (uint32)ground - r_u16(object + 24u));
@@ -1673,7 +1084,7 @@ uint32 sub_800287B4(uint32 object, uint32 suspension, uint32 damping, uint32 hei
         w_u8(suspension + 67u, 1);
     }
     delta = (sint32)((uint32)mean - (uint32)ground - ((uint32)r_s16(suspension + 64u) - (uint32)base));
-    divisor = (sint32)r_u32(0x800A9010u);
+    divisor = (sint32)frame_ticks;
     if (divisor)
     {
         if (divisor == -1 && delta == (sint32)0x80000000)
@@ -1685,8 +1096,7 @@ uint32 sub_800287B4(uint32 object, uint32 suspension, uint32 damping, uint32 hei
     }
     if ((bounce << 16) && delta >= 36)
     {
-        // TODO Bind original target 0x80035A08
-        draft_call_adapter(0x80035A08u, 48u, 1600u, 128u, object + 20u);
+        sound_play(48u, 1600u, 128u, object + 20u);
     }
     w_u16(suspension + 64u, r_u16(object + 24u));
     return draft_scratch_result(native_stack_mark, (uint64)((uint32)(sint32)(sint16)mask));

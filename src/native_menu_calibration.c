@@ -1,9 +1,16 @@
+#include "player_state.h"
+#include "mission.h"
+#include "weapons.h"
+#include <stddef.h>
+#include "sound_bank.h"
+#include "scene_models.h"
+#include "game_display.h"
+#include "game_time.h"
 #include "native_game_save.h"
 #include "game_scene.h"
 #include <string.h>
 #include "native_call_dispatch.h"
 
-uint32 sub_80073574(GameGeometryCallContext *context);
 
 static uint32 calibration_menu_entry(uint32 menu, uint32 item)
 {
@@ -21,39 +28,39 @@ uint32 sub_8007288C(uint32 item)
     elapsed = (packed & 0xFF00) >> 8;
     phase = packed & 255;
     mode = r_u32(0x800A6464);
-    if ((mode == 1 || mode == 5) && (uint16)sub_80038970(0x800))
+    if ((mode == 1 || mode == 5) && (uint16)controller_pressed(0x800))
     {
         w_u16(calibration_menu_entry(r_u32(0x800A645C), item) + 14, 0);
         sub_8007040C();
-        sub_8006F6BC();
-        return sub_8006F690();
+        stick_reset_calibration();
+        return twist_reset_calibration();
     }
-    if ((uint16)sub_80038970(16))
+    if ((uint16)controller_pressed(16))
     {
         w_u16(calibration_menu_entry(r_u32(0x800A645C), item) + 14, 0);
-        sub_8006F6BC();
-        return sub_8006F690();
+        stick_reset_calibration();
+        return twist_reset_calibration();
     }
-    if ((sint16)sub_80037BB8() == 2)
+    if ((sint16)controller_kind() == 2)
         controller = 2;
-    sub_80037BD0();
-    draft_call_adapter(0x80020C60, 199, r_u32(0x800A9A74), 0xFFFFFF, 2, (uint32)-160, (uint32)-28, 320, 42);
+    controller_steering();
+    queue_blended_tile(199, 0xFFFFFF, 2, -160, -28, 320, 42);
     switch (phase)
     {
         case 0:
             phase = 1;
-            sub_80037DC8();
+            calibration_begin();
             break;
         case 1:
             message = (sint32)controller;
             show_hint = 1;
-            if ((uint16)sub_80038970(64))
+            if ((uint16)controller_pressed(64))
             {
                 phase = 2;
                 if (controller)
-                    sub_8003800C();
+                    twist_capture_center();
                 else
-                    sub_80037EE4();
+                    stick_capture_center();
             }
             break;
         case 2:
@@ -61,13 +68,13 @@ uint32 sub_8007288C(uint32 item)
             show_hint = 1;
             elapsed = 0;
             if (controller)
-                sub_80037F2C();
+                twist_track_range();
             else
-                sub_80037DDC();
-            if ((uint16)sub_80038970(64))
+                stick_track_range();
+            if ((uint16)controller_pressed(64))
             {
                 phase = 4;
-                result = controller ? sub_80037F7C() : sub_80037E2C();
+                result = controller ? twist_finish_calibration() : stick_finish_calibration();
                 if (result)
                     phase = 3;
             }
@@ -80,7 +87,7 @@ uint32 sub_8007288C(uint32 item)
                 w_u16(calibration_menu_entry(r_u32(0x800A645C), item) + 14, 0);
                 return sub_800703B4();
             }
-            elapsed += r_u32(0x800A9010);
+            elapsed += frame_ticks;
             break;
     }
     if (message != -1)
@@ -105,10 +112,8 @@ uint32 sub_8007288C(uint32 item)
 
 uint32 sub_8007326C(void)
 {
-    uint32 data;
     sint16 value;
     FUNCTION_MARKER(0x8007326C, "1.EXE");
-    data = r_u32(0x800A62EC);
     w_u32(0x800A6510, 0);
     w_u32(0x800A6514, 0);
     w_u32(0x800A98F8, 0);
@@ -116,7 +121,7 @@ uint32 sub_8007326C(void)
     w_u32(0x800A7794, 0);
     w_u32(0x800A650C, 0);
     w_u32(0x800A6520, 0);
-    value = r_s16(data + 0x1BE);
+    value = scene_model_id(223);
     w_u32(0x800A7DF8, 0xFFFFFFFF);
     w_u32(0x800A7800, 0);
     w_u32(0x800A7804, 0);
@@ -128,68 +133,25 @@ uint32 sub_8007326C(void)
     return 725;
 }
 
-uint32 sub_800732C4(uint32 data)
+// little-endian save layout on Windows and Web
+typedef struct
 {
-    uint32 source = data + 4, count = 1, value, sum;
-    FUNCTION_MARKER(0x800732C4, "1.EXE");
-    w_u32(data, 0);
-    do
-    {
-        value = r_u32(source);
-        source += 4;
-        sum = r_u32(data) + value;
-        ++count;
-        w_u32(data, sum);
-    } while (count < 101);
-    return 0;
-}
+    uint32 checksum;
+    sint16 mission, credits, fuel, effects, music, speech;
+    uint16 layout;
+    sint16 selection;
+    LOADOUT equipment;
+    uint32 progress[75];
+} GAME_SAVE;
 
-uint32 sub_80073330(void)
-{
-    uint32 values[7], source, destination, first, second, third, fourth;
-    FUNCTION_MARKER(0x80073330, "1.EXE");
-    values[0] = r_u16(0x800A854C);
-    values[1] = r_u16(0x800A7C6C);
-    values[2] = r_u16(0x800A7E10);
-    values[3] = r_u16(0x800A9D6C);
-    values[4] = r_u16(0x800A9CD0);
-    values[5] = r_u16(0x800A975C);
-    values[6] = r_u16(0x800A84A0);
-    w_u16(0x800B589C, values[0]);
-    w_u16(0x800B589E, values[1]);
-    w_u16(0x800B58A0, values[2]);
-    w_u16(0x800B58A2, values[3]);
-    w_u16(0x800B58A4, values[4]);
-    w_u16(0x800B58A6, values[5]);
-    w_u16(0x800B58AA, values[6]);
-    w_u16(0x800B58A8, sub_8007233C());
-    sub_8003CA68(0x800B58AC);
-    destination = 0x800B5900;
-    source = 0x800A9760;
-    do
-    {
-        first = r_u32(source);
-        second = r_u32(source + 4);
-        third = r_u32(source + 8);
-        fourth = r_u32(source + 12);
-        w_u32(destination, first);
-        w_u32(destination + 4, second);
-        w_u32(destination + 8, third);
-        w_u32(destination + 12, fourth);
-        source += 16;
-        destination += 16;
-    } while (source != 0x800A9880);
-    first = r_u32(source);
-    second = r_u32(source + 4);
-    third = r_u32(source + 8);
-    w_u32(destination, first);
-    w_u32(destination + 4, second);
-    w_u32(destination + 8, third);
-    return first;
-}
+_Static_assert(sizeof(LOADOUT) == 84, "saved equipment size");
+_Static_assert(offsetof(LOADOUT, selected) == 74, "saved weapon index");
+_Static_assert(offsetof(GAME_SAVE, layout) == 16, "saved controller layout");
+_Static_assert(offsetof(GAME_SAVE, equipment) == 20, "saved equipment");
+_Static_assert(offsetof(GAME_SAVE, progress) == 104, "saved progress");
+_Static_assert(sizeof(GAME_SAVE) == 404, "save size");
 
-// Keep the original packed progress without a card header
-static uint8 ad_pending_save[404];
+static GAME_SAVE ad_pending_save;
 static sint32 ad_load_pending;
 static const char *ad_save_message;
 static uint32 ad_save_message_menu;
@@ -229,22 +191,69 @@ void ad_init_save_menu(void)
     ad_add_pause_save(5u, 0x80091CF8u, 4u);
 }
 
+static uint32 ad_load_le32(const uint8 *data)
+{
+    return (uint32)data[0] | ((uint32)data[1] << 8) | ((uint32)data[2] << 16) | ((uint32)data[3] << 24);
+}
+
+static uint32 save_checksum(const GAME_SAVE *save)
+{
+    FUNCTION_MARKER(0x800732C4u, "1.EXE");
+    const uint8 *data = (const uint8 *)save;
+    uint32 sum = 0;
+    for (uint32 offset = 4; offset < sizeof(*save); offset += 4)
+    {
+        sum += ad_load_le32(data + offset);
+    }
+    return sum;
+}
+
+static void capture_game(GAME_SAVE *save)
+{
+    FUNCTION_MARKER(0x80073330u, "1.EXE");
+    save->mission = r_s16(0x800A854Cu);
+    save->credits = (sint16)player_credits;
+    save->fuel = (sint16)player_state.fuel;
+    save->effects = (sint16)sound_mix.effects;
+    save->music = (sint16)sound_mix.music;
+    save->speech = (sint16)sound_mix.speech;
+    save->selection = r_s16(0x800A84A0u);
+    save->layout = (uint16)controller_layout_code();
+    capture_loadout(&save->equipment);
+    for (uint32 i = 0; i < 75; ++i)
+    {
+        save->progress[i] = r_u32(0x800A9760u + 4 * i);
+    }
+}
+
 sint32 ad_save_game(void)
 {
-    sub_80073330();
-    sub_800732C4(0x800B5898u);
-    sint32 result = xport_save(psx_addr(0x800B5898u, 404u), 404);
+    GAME_SAVE save;
+    capture_game(&save);
+    save.checksum = save_checksum(&save);
+    sint32 result = xport_save(&save, sizeof(save));
     return ad_save_notify(result, result == 1 ? "GAME SAVED" : "SAVE FAILED");
 }
 
 static void ad_apply_saved_game(void)
 {
-    GameGeometryCallContext context = {0};
-    memcpy(psx_addr(0x800B5898u, 404u), ad_pending_save, 404u);
-    sub_80073574(&context);
-    memcpy(psx_addr(0x800A9760u, 300u), psx_addr(0x800B5900u, 300u), 300u);
-    if (r_u32(0x800A9760u))
-        w_u16(0x800A6DE0u, r_u16(0x800A9764u));
+    FUNCTION_MARKER(0x80073574u, "1.EXE");
+    const GAME_SAVE *save = &ad_pending_save;
+    w_u32(0x800A854Cu, (uint32)save->mission);
+    player_state.fuel = (uint32)save->fuel;
+    player_credits = (uint32)save->credits;
+    sound_mix.effects = save->effects;
+    sound_mix.music = (uint32)save->music;
+    sound_mix.speech = (uint32)save->speech;
+    w_u32(0x800A84A0u, (uint32)save->selection);
+    controller_restore_layout(save->layout);
+    restore_loadout(&save->equipment);
+    for (uint32 i = 0; i < 75; ++i)
+    {
+        w_u32(0x800A9760u + 4 * i, save->progress[i]);
+    }
+    if (save->progress[0])
+        w_u16(0x800A6DE0u, (uint16)save->progress[1]);
 }
 
 sint32 ad_restore_loaded_game(void)
@@ -256,25 +265,15 @@ sint32 ad_restore_loaded_game(void)
     return 1;
 }
 
-static uint32 ad_load_le32(const uint8 *data)
-{
-    return (uint32)data[0] | ((uint32)data[1] << 8) | ((uint32)data[2] << 16) | ((uint32)data[3] << 24);
-}
-
 sint32 ad_load_game(void)
 {
-    uint8 data[404];
-    uint32 sum = 0u;
-    sint32 size = xport_load(data, sizeof(data));
+    GAME_SAVE save;
+    sint32 size = xport_load(&save, sizeof(save));
     if (size <= 0)
         return ad_save_notify(size, size == 0 ? "NO SAVE DATA" : "LOAD FAILED");
-    if (size != sizeof(data))
+    if (size != sizeof(save) || save.checksum != save_checksum(&save) || save.layout > 7)
         return ad_save_notify(-1, "LOAD FAILED");
-    for (uint32 offset = 4u; offset < sizeof(data); offset += 4u)
-        sum += ad_load_le32(data + offset);
-    if (sum != ad_load_le32(data))
-        return ad_save_notify(-1, "LOAD FAILED");
-    memcpy(ad_pending_save, data, sizeof(data));
+    ad_pending_save = save;
     ad_apply_saved_game();
     ad_load_pending = 1;
     return ad_save_notify(1, "GAME LOADED");

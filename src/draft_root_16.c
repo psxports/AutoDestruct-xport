@@ -1,11 +1,16 @@
+#include "mission.h"
+#include "sound_voices.h"
+#include "sound_bank.h"
+#include "map_objects.h"
+#include "game_time.h"
 #include "draft_signatures.h"
 
 uint32 sub_80032F44(void)
 {
     uint32 native_stack_mark = draft_scratch_mark();
 
-    uint32 text, i, color, other = r_u32(0x800A60A8u);
-    int32 time = r_s16(0x800A7E18u), minutes, seconds;
+    uint32 text, i, color, other = (pickups.seconds | ((uint32)pickups.extra << 16));
+    int32 time = (sint16)mission_seconds, minutes, seconds;
     FUNCTION_MARKER(0x80032F44u, "1.EXE");
     // TODO Bind addressable text through project scratch adapter
     text = draft_scratch_adapter(24);
@@ -20,7 +25,7 @@ uint32 sub_80032F44(void)
     if (r_s16(0x800A6C44u) != seconds)
     {
         w_u16(0x800A6C44u, seconds);
-        draft_call_adapter(0x80035A08u, seconds < 10 && !minutes ? 71u : 54u, 2048u, 255u, 0u, 0u);
+        sound_play(seconds < 10 && !minutes ? 71u : 54u, 2048u, 255u, NULL);
     }
     draft_call_adapter(0x800325BCu, text + 2, (uint32)minutes);
     draft_call_adapter(0x800325BCu, text + 5, (uint32)seconds);
@@ -46,14 +51,14 @@ uint32 sub_80051328(uint32 a0, uint32 a1, uint32 a2)
     FUNCTION_MARKER(0x80051328u, "1.EXE");
     // TODO Bind addressable collision vectors through project scratch adapter
     scratch = draft_scratch_adapter(32);
-    initial = (int32)draft_call_adapter(0x8002E310u, a0 + 20, scratch + 16, a2);
+    initial = (int32)terrain_height(a0 + 20, scratch + 16, a2, NULL);
     for (i = 0; i < 8; i++)
     {
         p = a1 + 8 * i;
         w_u32(scratch, r_u32(a0 + 20) + (uint32)r_s16(p));
         w_u32(scratch + 4, r_u32(a0 + 24) + (uint32)r_s16(p + 2));
         w_u32(scratch + 8, r_u32(a0 + 28) + (uint32)r_s16(p + 4));
-        height = (uint32)draft_call_adapter(0x8002E310u, scratch, scratch + 16, scratch + 24);
+        height = terrain_height(scratch, scratch + 16, scratch + 24, NULL);
         negative = 0 - height;
         diff = (uint32)initial - height;
         if ((int32)negative < (int32)r_u32(scratch + 4) && ((int32)diff < 0 ? (int32)(height - (uint32)initial) < 200 : (int32)diff < 200))
@@ -109,7 +114,7 @@ uint32 sub_800376D0(void)
             w_u32(scratch + 28, 1);
             draft_call_adapter(0x8008757Cu, scratch + 8);
         }
-        w_u16(0x800A9A64u, 1);
+        sound_mix.music_active = 1;
         w_u32(0x800A5C48u, 0);
         return draft_scratch_result(native_stack_mark, (uint64)(1));
     }
@@ -129,7 +134,7 @@ uint32 sub_800376D0(void)
     v = r_u32(0x800A966Cu);
     if ((int32)v < 61)
         w_u32(0x800A7BF4u, 1);
-    v -= r_u32(0x800A9010u);
+    v -= frame_ticks;
     w_u32(0x800A966Cu, v);
     return draft_scratch_result(native_stack_mark, (uint64)(v));
 

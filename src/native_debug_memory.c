@@ -1,3 +1,4 @@
+#include "object_heap.h"
 #include "psx.h"
 #include "xport_trace.h"
 #include "native_debug_memory.h"
@@ -59,23 +60,25 @@ static void native_debug_memory_write(void *user, XportMemoryOperation operation
 }
 #endif
 
-void native_debug_heap_region(uint32 block, uint32 available)
+void native_debug_heap_region(const OBJECT_BLOCK *block, uint32 available)
 {
 #if defined(_WIN32) && defined(_DEBUG)
     uint32 first, second, gap;
     if (!native_heap_events)
         return;
-    first = r_u32(block);
-    second = r_u32(block + 4);
-    gap = (first & 0xFFFFF) - ((first >> 20) << 12) - (second >> 20) - 8;
+    uint32 distance = block->previous ? block->offset - block->previous->offset : 0;
+    uint32 span = block->next->offset - block->offset;
+    first = ((block->size >> 12) << 20) | span;
+    second = (block->size << 20) | distance;
+    gap = span - block->size - 8;
     if (gap != available)
     {
-        native_heap_region_state[0] = block;
+        native_heap_region_state[0] = object_heap_base + block->offset;
         native_heap_region_state[1] = available;
         native_heap_region_state[2] = first;
         native_heap_region_state[3] = second;
         native_heap_region_state[4] = gap;
-        native_heap_region_state[5] = r_u32(0x800A748C);
+        native_heap_region_state[5] = object_heap_cursor;
         native_debug_heap_mismatch();
     }
 #endif

@@ -1,73 +1,58 @@
+#include "collision_shapes.h"
+#include "map_objects.h"
+#include "game_time.h"
 #include "native_call_dispatch.h"
 
-uint32 sub_80065308(uint32 tile, uint32 record)
+static void unlink_map_effect(uint32 tile, MAP_EFFECT *effect)
 {
-    uint32 links, previous, next, entry, result;
     FUNCTION_MARKER(0x80065308, "1.EXE");
-    links = r_u32(record + 8);
-    previous = links & 0xFFF;
+    uint32 previous = effect->links & 4095u;
+    uint32 next = (effect->links >> 12) & 4095u;
     if (previous)
     {
-        entry = r_u32(0x800A9754) + 12 * previous;
-        w_u32(entry - 4, (r_u32(entry - 4) & 0xFF000FFF) | (links & 0xFFF000));
+        MAP_EFFECT *entry = map_effect(previous);
+        entry->links = (entry->links & 0xFF000FFFu) | (next << 12);
     }
     else
-        w_u16(r_u32(0x800A84F8) + 8 * tile + 6, (links >> 12) & 0xFFF);
-    links = r_u32(record + 8);
-    next = (links >> 12) & 0xFFF;
-    result = 2 * next;
+        map_cell_at(tile)->effect_head = (uint16)next;
     if (next)
     {
-        result = r_u32(0x800A9754) + 12 * next;
-        w_u32(result - 4, (r_u32(result - 4) & 0xFFFFF000) | (links & 0xFFF));
+        MAP_EFFECT *entry = map_effect(next);
+        entry->links = (entry->links & 0xFFFFF000u) | previous;
     }
-    return result;
 }
 
-uint32 sub_800653C4(uint32 tile, uint32 record)
+static void link_map_effect(uint32 tile, MAP_EFFECT *effect)
 {
-    uint32 records, difference, head, links, next, result, index;
     FUNCTION_MARKER(0x800653C4, "1.EXE");
-    records = r_u32(0x800A9754);
-    difference = record - records;
-    head = r_u32(0x800A84F8) + 8 * tile;
-    links = r_u32(record + 8) & 0xFF000FFF;
-    next = r_u16(head + 6);
-    links |= (next & 0xFFF) << 12;
-    w_u32(record + 8, links & 0xFFFFF000);
-    result = difference / 12;
-    index = result + 1;
-    w_u16(head + 6, index);
+    MAP_CELL *cell = map_cell_at(tile);
+    uint32 next = cell->effect_head;
+    uint32 id = map_effect_id(effect);
+    effect->links = (effect->links & 0xFF000000u) | (next << 12);
+    cell->effect_head = (uint16)id;
     if (next)
     {
-        result = records + 12 * next;
-        w_u32(result - 4, (r_u32(result - 4) & 0xFFFFF000) | (index & 0xFFF));
+        MAP_EFFECT *entry = map_effect(next);
+        entry->links = (entry->links & 0xFFFFF000u) | id;
     }
-    return result;
 }
 
-uint32 sub_80065458(uint32 record, uint32 object, uint32 previous_tile, uint32 angles)
+uint32 move_map_effect(uint32 id, uint32 object, uint32 previous_tile, uint32 angles)
 {
-    uint32 word, packed, tile;
     FUNCTION_MARKER(0x80065458, "1.EXE");
-    word = r_u32(record + 4);
-    word = (word & 0xFFE0FFFF) | (((r_u16(angles) >> 7) & 31) << 16);
-    w_u32(record + 4, word);
-    word = (word & 0xFC1FFFFF) | (((r_u16(angles + 2) >> 7) & 31) << 21);
-    w_u32(record + 4, word);
-    word = (word & 0x83FFFFFF) | (((r_u16(angles + 4) >> 7) & 31) << 26);
-    packed = r_u32(record);
-    w_u32(record + 4, word);
-    packed = (packed & 0xFFFFF000) | (r_u32(object + 20) & 0xFFF);
-    w_u32(record, packed);
-    packed = (packed & 0xFF000FFF) | ((r_u32(object + 28) & 0xFFF) << 12);
-    w_u32(record, packed);
-    w_u16(record + 4, 0 - (uint32)r_u16(object + 24));
-    tile = (uint32)(r_s32(object + 20) >> 12) + 80 * (uint32)(r_s32(object + 28) >> 12);
+    MAP_EFFECT *effect = map_effect(id);
+    effect->orientation = (effect->orientation & 0x80000000u) |
+        (((r_u16(angles) >> 7) & 31u) << 16) |
+        (((r_u16(angles + 2) >> 7) & 31u) << 21) |
+        (((r_u16(angles + 4) >> 7) & 31u) << 26) |
+        (uint16)(0u - r_u16(object + 24));
+    effect->position = (effect->position & 0xFF000000u) |
+        (r_u32(object + 20) & 4095u) | ((r_u32(object + 28) & 4095u) << 12);
+    uint32 tile = (uint32)(r_s32(object + 20) >> 12) + 80u * (uint32)(r_s32(object + 28) >> 12);
     if (tile != (uint32)(sint32)(sint16)previous_tile)
     {
-        sub_80065308((uint32)(sint32)(sint16)previous_tile, record);
-        sub_800653C4(tile, record);
+        unlink_map_effect((uint32)(sint32)(sint16)previous_tile, effect);
+        link_map_effect(tile, effect);
     }
     return (uint32)(sint32)(sint16)tile;
 }
@@ -86,9 +71,9 @@ uint32 sub_80052C98(uint32 object, uint32 motion)
     first = sub_800514A0(motion + 24, object);
     second = sub_800518C4(motion + 20);
     sub_80051BA4(object, motion);
-    sub_80029DDC(object, contacts, r_u8(r_u32(0x800A8548) + r_u16(object + 32)));
+    build_collision_outline(object, contacts, collision_shape_id(r_u16(object + 32)));
     sub_8002A300(contacts);
-    velocity = 781 * (uint32)(r_s32(0x800A63D8) >> 8) + r_u32(motion);
+    velocity = 781 * (frame_ticks << 8) + r_u32(motion);
     w_u32(motion, velocity);
     w_u32(object + 24, r_u32(object + 24) + (uint32)((sint32)velocity >> 16));
     if ((uint16)sub_80051328(object, contacts, flags))

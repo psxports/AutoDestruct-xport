@@ -1,3 +1,10 @@
+#include "player_state.h"
+#include "mission.h"
+#include "object_heap.h"
+#include "scene_memory.h"
+#include "game_display.h"
+#include "game_time.h"
+#include "game_trig.h"
 #include "draft_signatures.h"
 
 void sub_80041E10(uint32 packet, uint32 scale_x, uint32 scale_y)
@@ -28,11 +35,11 @@ uint32 sub_800446D8(void)
     FUNCTION_MARKER(0x800446D8u, "1.EXE");
     first_x = 639u - (uint32)((sint32)r_u32(0x800A7E20u) / 512);
     first_y = (uint32)((sint32)r_u32(0x800A7E14u) / 512);
-    second_y = (uint32)((sint32)r_u32(0x800A9698u) / 512);
-    second_x = 639u - (uint32)((sint32)r_u32(0x800A969Cu) / 512);
-    distance = (uint32)draft_call_adapter(0x80069BE0u, first_x - second_x, first_y - second_y);
-    sub_80044988(1u, r_u32(0x800A8668u), (uint32)-60, 64u);
-    sub_80044988(1u, (uint32)draft_call_adapter(0x80069B38u, 10u), (uint32)-60, 76u);
+    second_y = (uint32)((sint32)mission_targets.markers[2].x / 512);
+    second_x = 639u - (uint32)((sint32)mission_targets.markers[2].z / 512);
+    distance = vector_length(first_x - second_x, first_y - second_y);
+    sub_80044988(1u, object_heap_base, (uint32)-60, 64u);
+    sub_80044988(1u, clear_scene_workspace(10), (uint32)-60, 76u);
     sub_80044C78(4u, r_u32(0x800A8FD4u), 46u, 64u);
     sub_80044C78(4u, r_u32(0x800A8698u), 64u, 64u);
     sub_80044C78(4u, r_u32(0x800A87E4u), 82u, 64u);
@@ -41,16 +48,16 @@ uint32 sub_800446D8(void)
     sub_80044C78(2u, second_x, (uint32)-42, 88u);
     sub_80044C78(2u, second_y, (uint32)-42, 95u);
     sub_80044C78(1u, distance, (uint32)-24, 95u);
-    sub_80044C78(3u, r_u8(0x800A5F5Cu), (uint32)-24, 88u);
-    sub_80044C78(3u, r_u8(0x800A5F5Du), (uint32)-16, 88u);
-    sub_80044C78(3u, r_u32(0x800A5F60u), (uint32)-8, 88u);
+    sub_80044C78(3u, game_clocks.display.part[CLOCK_HOURS], (uint32)-24, 88u);
+    sub_80044C78(3u, game_clocks.display.part[CLOCK_MINUTES], (uint32)-16, 88u);
+    sub_80044C78(3u, game_clocks.display.part[CLOCK_SECONDS], (uint32)-8, 88u);
     sub_80044C78(4u, r_u32(0x800A5628u), 10u, 88u);
-    sub_80044C78(4u, r_u32(0x800A9010u), 10u, 95u);
-    sub_80044C78(2u, (uint32)((sint32)r_u32(0x800A8538u) / 18204), 28u, 88u);
-    sub_80044C78(2u, r_u32(0x800A5630u) >> 9u, 28u, 95u);
-    sub_80044C78(2u, r_u32(0x800A853Cu) >> 10u, 46u, 88u);
-    sub_80044C78(2u, r_u32(0x800A853Cu) >> 9u, 64u, 88u);
-    return sub_80044C78(2u, (uint32)((sint32)r_u32(0x800A87E8u) / 1024), 46u, 95u);
+    sub_80044C78(4u, frame_ticks, 10u, 95u);
+    sub_80044C78(2u, (uint32)((sint32)player_state.speed_limit / 18204), 28u, 88u);
+    sub_80044C78(2u, game_display.peak_bytes >> 9u, 28u, 95u);
+    sub_80044C78(2u, game_display.used_bytes >> 10u, 46u, 88u);
+    sub_80044C78(2u, game_display.used_bytes >> 9u, 64u, 88u);
+    return sub_80044C78(2u, (uint32)((sint32)game_display.reserved_bytes / 1024), 46u, 95u);
 }
 
 uint32 sub_80043BBC(uint32 color, uint32 icon, uint32 x, uint32 y)
@@ -61,7 +68,7 @@ uint32 sub_80043BBC(uint32 color, uint32 icon, uint32 x, uint32 y)
     icon &= 255u;
     if (r_u32(0x800A5F78u) == icon)
     {
-        step = (sint16)(2u * (uint32)((sint32)r_u32(0x800A63D8u) >> 8));
+        step = (sint16)(2u * (frame_ticks << 8));
         scale_x = r_u32(0x800A5F70u) - (uint32)step;
         scale_y = r_u32(0x800A5F74u) - (uint32)step;
         w_u32(0x800A5F70u, scale_x);
@@ -90,7 +97,7 @@ uint32 sub_80043BBC(uint32 color, uint32 icon, uint32 x, uint32 y)
     draft_call_adapter(0x80041DB4u, packet, x, y, 0u);
     draft_call_adapter(0x80041DE0u, packet, r_u8(record) >> 1u, r_u8(record + 1u) >> 1u);
     sub_80041E10(packet, r_u32(0x800A5F70u), r_u32(0x800A5F74u));
-    sub_80020764(packet, r_u32(0x800A9A74u) + 720u, 1u, 0u);
+    sub_80020764(packet, game_display.ordering + 720u, 1u, 0u);
     result = r_u32(0x800A9868u);
     if (result == 0u)
     {

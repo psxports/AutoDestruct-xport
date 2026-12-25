@@ -1,3 +1,5 @@
+#include "game_time.h"
+#include "game_trig.h"
 #include "native_call_dispatch.h"
 
 static uint32 actor_signed_divide(uint32 numerator, sint32 denominator)
@@ -24,8 +26,8 @@ uint32 sub_800487C0(uint32 parameters)
     uint32 brake = 0, force, index, x, z, result, product_z, travel_x, travel_z, tick;
     sint32 first_delta, second_delta, first_abs, second_abs, turn, divisor, speed, penalty;
     FUNCTION_MARKER(0x800487C0, "1.EXE");
-    length = sub_80069BE0(r_u32(velocity), r_u32(velocity + 8));
-    minimum = (uint32)((sint32)(r_u32(0x800A63D8) << 5) >> 16);
+    length = vector_length(r_u32(velocity), r_u32(velocity + 8));
+    minimum = (uint32)((sint32)((frame_ticks << 16) << 5) >> 16);
     divisor = r_s32(0x800A56C0);
     minimum = actor_signed_divide(60 * minimum, divisor);
     length >>= 6;
@@ -34,7 +36,7 @@ uint32 sub_800487C0(uint32 parameters)
         w_u16(parameters + 20, minimum);
     target = r_u32(parameters + 4);
     owner = r_u32(parameters);
-    heading = sub_80055A9C(r_u32(target) - r_u32(owner + 20), r_u32(target + 8) - r_u32(owner + 28));
+    heading = vector_bearing(r_u32(target) - r_u32(owner + 20), r_u32(target + 8) - r_u32(owner + 28));
     owner = r_u32(parameters);
     current = r_u16(owner + 182);
     first_delta = actor_angle_delta(heading - current);
@@ -50,7 +52,7 @@ uint32 sub_800487C0(uint32 parameters)
     owner = r_u32(parameters);
     if (first_abs < 1024 && second_abs < 1024 && !r_u8(owner + 195))
     {
-        length = sub_80069BE0(r_u32(owner + 100), r_u32(owner + 104));
+        length = vector_length(r_u32(owner + 100), r_u32(owner + 104));
         acceleration = (r_u32(parameters + 12) - length) >> 7;
         if ((sint32)acceleration < 8)
             acceleration = 8;
@@ -70,21 +72,21 @@ uint32 sub_800487C0(uint32 parameters)
         acceleration = 0;
         brake = 12 * r_u32(parameters + 16);
     }
-    force = (uint32)r_s8(owner + 87) * r_u32(0x800A9010) * acceleration;
+    force = (uint32)r_s8(owner + 87) * frame_ticks * acceleration;
     index = r_u16(owner + 182) & 0xFFF;
-    result = (uint32)((sint32)(force * (uint32)r_s16(0x800102E0 + 2 * index)) >> 12);
+    result = (uint32)((sint32)(force * (uint32)game_sine[index]) >> 12);
     divisor = r_s32(0x800A56C0);
     x = actor_signed_divide(60 * result, divisor);
-    result = (uint32)((sint32)(force * (uint32)r_s16(0x80010AE0 + 2 * index)) >> 12);
+    result = (uint32)((sint32)(force * (uint32)game_cosine[index]) >> 12);
     z = actor_signed_divide(60 * result, divisor);
     velocity = r_u32(parameters + 8);
     x += r_u32(velocity);
     z += r_u32(velocity + 8);
-    heading = sub_80055A9C(x, z);
-    result = sub_80069BE0(x, z) - brake;
+    heading = vector_bearing(x, z);
+    result = vector_length(x, z) - brake;
     owner = r_u32(parameters);
     index = ((uint32)(sint32)(sint16)heading - (uint32)r_s16(owner + 182)) & 0xFFF;
-    penalty = r_s16(0x800102E0 + 2 * index);
+    penalty = game_sine[index];
     if (penalty < 0)
         penalty = -penalty;
     speed = (sint32)(result - (uint32)(penalty >> 3));
@@ -93,11 +95,11 @@ uint32 sub_800487C0(uint32 parameters)
     if (r_s32(parameters + 12) < speed)
         speed = r_s32(parameters + 12);
     index = heading & 0xFFF;
-    result = (uint32)speed * (uint32)r_s16(0x800102E0 + 2 * index);
+    result = (uint32)speed * (uint32)game_sine[index];
     velocity = r_u32(parameters + 8);
     w_u32(velocity, (uint32)((sint32)result >> 12));
-    product_z = (uint32)speed * (uint32)r_s16(0x80010AE0 + 2 * index);
-    tick = r_u32(0x800A9010);
+    product_z = (uint32)speed * (uint32)game_cosine[index];
+    tick = frame_ticks;
     divisor = r_s32(0x800A56C0);
     result = (uint32)((sint32)(x * tick) >> 8);
     travel_x = actor_signed_divide(60 * result, divisor);

@@ -1,3 +1,12 @@
+#include "mission.h"
+#include "actor_contacts.h"
+#include "actor_animation.h"
+#include "sound_voices.h"
+#include "map_objects.h"
+#include "collision_shapes.h"
+#include "segment_collision.h"
+#include "game_time.h"
+#include "game_trig.h"
 #include "native_call_dispatch.h"
 
 static uint32 actor_remaining_near(uint32 first, uint32 second, sint32 limit)
@@ -8,26 +17,17 @@ static uint32 actor_remaining_near(uint32 first, uint32 second, sint32 limit)
     return (sint32)difference < limit;
 }
 
-static uint32 actor_remaining_half_height(uint32 object, uint32 mapping, uint32 physics)
-{
-    uint32 model = r_u16(object + 32);
-    uint32 index = r_u8(mapping + model);
-    return (uint32)(r_s16(physics + 40 * index + 32) >> 1);
-}
-
 static uint32 actor_remaining_height(uint32 object)
 {
     uint32 model = r_u16(object + 32);
-    uint32 mapping = r_u32(0x800A8548);
-    uint32 index = r_u8(mapping + model);
-    uint32 physics = r_u32(0x800A90AC);
-    return (uint32)(r_s16(physics + 40 * index + 32) >> 1);
+    uint32 index = collision_shape_id(model);
+    return (uint32)(collision_shape(index)->height >> 1);
 }
 
 uint32 sub_8004EDF0(uint32 object)
 {
     uint32 result, mark, scratch, velocity, previous, collision, normal, flags;
-    uint32 x, y, z, mode, half, target_y, mapping, physics, model;
+    uint32 x, y, z, mode, half, target_y, model;
     FUNCTION_MARKER(0x8004EDF0, "1.EXE");
     result = sub_8004D04C(object);
     if (result)
@@ -73,7 +73,7 @@ uint32 sub_8004EDF0(uint32 object)
         y = r_u32(object + 24);
         w_u32(0x800A6FBC, collision);
         w_u32(collision + 4, y);
-        result = sub_80055764((uint32)r_s16(object + 360), (uint32)r_s16(object + 180), 20);
+        result = approach_angle((uint32)r_s16(object + 360), (uint32)r_s16(object + 180), 20);
         w_u16(object + 360, result);
         sub_80047CF0(0x800A6FB8);
     }
@@ -83,15 +83,13 @@ uint32 sub_8004EDF0(uint32 object)
         sub_8004CAD4(object, velocity, previous, object + 200);
         sub_8004ED64(object);
         model = r_u16(object + 32);
-        mapping = r_u32(0x800A8548);
-        model = r_u8(mapping + model);
-        physics = r_u32(0x800A90AC);
-        sub_80029970(object, (uint32)r_s16(physics + 40 * model + 32), 2, 1, previous);
-        sub_800369E0(object + 20, object + 194, 1536, 52);
+        model = collision_shape_id(model);
+        queue_actor_contact(object, (uint32)collision_shape(model)->height, 2, 1, previous);
+        sound_start_loop(object, &object->voice, 1536, 52);
     }
     else
     {
-        if ((uint16)sub_8002F3FC(previous, object + 20))
+        if ((uint16)clip_segment_to_map(previous, object + 20))
         {
             if (!r_u8(object + 88))
             {
@@ -110,7 +108,7 @@ uint32 sub_8004EDF0(uint32 object)
             z = r_u32(velocity + 8) << 8;
             w_u32(velocity, x);
             w_u32(velocity + 8, z);
-            sub_80023918(r_u32(previous), r_u32(previous + 8), velocity, velocity + 8);
+            reflect_motion(r_u32(previous), r_u32(previous + 8), velocity, velocity + 8);
             x = (uint32)(r_s32(velocity) >> 8);
             z = (uint32)(r_s32(velocity + 8) >> 8);
             w_u32(velocity, x);
@@ -120,21 +118,19 @@ uint32 sub_8004EDF0(uint32 object)
             w_u8(object + 88, 0);
         half = actor_remaining_height(object);
         w_u32(object + 24, r_u32(object + 24) + half);
-        result = (uint32)draft_call_adapter(0x8002E310, object + 20, normal, flags);
+        result = terrain_height(object + 20, normal, flags, NULL);
         half = actor_remaining_height(object);
         y = r_u32(object + 24);
         target_y = 0 - result - half;
         if (!actor_remaining_near(y, target_y, 512))
             target_y = r_u32(object + 24) - actor_remaining_height(object);
         w_u32(object + 24, target_y);
-        mapping = r_u32(0x800A8548);
-        physics = r_u32(0x800A90AC);
         for (uint32 i = 0; i < 4; ++i)
         {
             uint32 contact = object + 16 * i;
             w_u16(contact + 202, target_y);
             w_u16(contact + 200, target_y);
-            half = actor_remaining_half_height(object, mapping, physics);
+            half = actor_remaining_height(object);
             result = r_u32(contact + 208) & 0xFFF0FFFF;
             w_u32(contact + 208, result);
             w_u16(contact + 204, target_y + half);
@@ -142,13 +138,11 @@ uint32 sub_8004EDF0(uint32 object)
         model = r_u16(object + 32);
         w_u8(object + 266, 0);
         w_u8(object + 267, 0);
-        mapping = r_u32(0x800A8548);
         w_u16(object + 264, target_y);
-        model = r_u8(mapping + model);
-        physics = r_u32(0x800A90AC);
-        half = (uint32)(r_s16(physics + 40 * model + 32) >> 1);
+        model = collision_shape_id(model);
+        half = (uint32)(collision_shape(model)->height >> 1);
         w_u32(object + 268, target_y + half);
-        sub_80036CFC(object + 194);
+        sound_stop_loop(&object->voice);
     }
     w_u32(object + 100, r_u32(velocity));
     w_u32(object + 104, r_u32(velocity + 8));
@@ -160,73 +154,6 @@ uint32 sub_8004EDF0(uint32 object)
     w_u32(object + 136, z);
     draft_scratch_release(mark);
     return result;
-}
-
-uint32 sub_80047194(uint32 object)
-{
-    uint32 result, phase, limit, player, x, z, mark, local, height, animation, frame;
-    FUNCTION_MARKER(0x80047194, "1.EXE");
-    if (sub_80045E18(object, object + 72) || sub_80045DD4(object))
-    {
-        result = 0x80029968;
-        phase = r_u8(object + 67);
-        w_u32(object, result);
-        if (phase)
-        {
-            phase = (uint32)r_s16(0x800A9730);
-            result = r_u32(r_u32(0x800A851C) + 4 * phase);
-            if (result == object)
-                return sub_8004525C();
-        }
-        return result;
-    }
-    if (r_u8(object + 67) && !r_u32(0x800A9760))
-        sub_800451B4(object + 20, (uint32)r_s16(object + 68));
-    if (r_u8(object + 12) < 5)
-        return 1;
-    phase = ((uint32)(r_s32(0x800A63D8) >> 8) << 7) + r_u32(object + 456);
-    animation = (uint32)r_s16(object + 452);
-    w_u32(object + 456, phase);
-    limit = (uint32)r_s16(0x8008FD1C + 2 * animation) << 16;
-    if ((sint32)phase >= (sint32)limit)
-        w_u32(object + 456, phase - limit);
-    player = r_u32(0x800A7BAC);
-    x = r_u32(player + 20) - r_u32(object + 20);
-    z = r_u32(player + 28) - r_u32(object + 28);
-    result = sub_80055A9C(x, z);
-    sub_80055D54(object, object + 88, (uint32)(sint32)(sint16)result);
-    mark = draft_scratch_mark();
-    local = draft_scratch_adapter(16);
-    height = (uint32)draft_call_adapter(0x8002E310, object + 20, local, local + 8);
-    animation = (uint32)r_s16(object + 452);
-    frame = (uint32)r_s16(object + 458);
-    animation = r_u32(0x8008FCFC + 4 * animation);
-    height = 0 - height - (uint32)r_s16(animation + 64 * frame) + 40;
-    w_u32(object + 24, height);
-    draft_scratch_release(mark);
-    player = r_u32(0x800A7BAC);
-    if (!actor_remaining_near(r_u32(object + 20), r_u32(player + 20), 501))
-        return 0;
-    player = r_u32(0x800A7BAC);
-    if (!actor_remaining_near(r_u32(object + 28), r_u32(player + 28), 501))
-        return 0;
-    player = r_u32(0x800A7BAC);
-    if (!actor_remaining_near(r_u32(object + 24), r_u32(player + 24), 401))
-        return 0;
-    sub_80046A58(object);
-    w_u32(object, 0x80029968);
-    return 0x80029968;
-}
-
-uint32 sub_8004F3D4(void)
-{
-    uint32 values[26];
-    FUNCTION_MARKER(0x8004F3D4, "1.EXE");
-    for (uint32 i = 0; i < 26; ++i)
-        values[i] = r_u32(0x800A6158 + 4 * i);
-    for (uint32 i = 0; i < 26; ++i)
-        w_u32(0x800A602C + 4 * i, values[i]);
-    return values[20];
 }
 
 uint32 sub_8002E0B4(uint32 object, uint32 mask, uint32 velocity)

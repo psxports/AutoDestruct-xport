@@ -8,15 +8,6 @@ void native_sdk_dispatch_callback(uint32 target, uint32 argument0, uint32 argume
 void native_sdk_stream_start(void);
 void native_sdk_stream_stop(void);
 
-void sub_8008355C(uint32 matrix)
-{
-    uint32 words[5];
-    for (uint32 i = 0u; i < 5u; ++i)
-        words[i] = r_u32(matrix + 4u * i);
-    for (uint32 i = 0u; i < 5u; ++i)
-        xport_gte_write_control(i, words[i]);
-}
-
 uint32 sub_8007B770(uint32 callback);
 uint32 sub_8007B350(uint32 callback);
 extern void cd_stream_consumer_native(sint32 enabled);
@@ -78,14 +69,8 @@ uint32 sub_8007FAAC(uint32 mode)
     w_u8(0x80093B65u, 1u);
     w_u16(0x80093B68u, r_u32(0x80093BE4u + graph * 4u));
     w_u16(0x80093B6Au, r_u32(0x80093BF8u + graph * 4u));
-    xport_guest_fill(0x80093B74u, 255u, 92u);
     xport_guest_fill(0x80093BD0u, 255u, 20u);
     return graph;
-}
-
-uint32 sub_8007FF6C(uint32 mode)
-{
-    return (uint32)DrawSync((sint32)mode);
 }
 
 uint32 sub_8007FED0(uint32 enabled)
@@ -118,89 +103,6 @@ uint32 sub_8007B7B4(uint32 sector, uint32 position)
     w_u8(position + 1u, (uint32)(16 * (seconds / 10) + seconds % 10));
     w_u8(position, (uint32)(16 * (minutes / 10) + minutes % 10));
     return position;
-}
-
-static uint32 native_sdk_draw_area_word(uint32 command, sint16 x, sint16 y)
-{
-    sint16 max_x = (sint16)(r_u16(0x80093B68u) - 1u);
-    sint16 max_y = (sint16)(r_u16(0x80093B6Au) - 1u);
-    uint32 wide = (uint32)(r_u8(0x80093B64u) - 1u) < 2u;
-    uint32 mask = wide ? 0xFFFu : 0x3FFu;
-    uint32 shift = wide ? 12u : 10u;
-    x = x < 0 ? 0 : x > max_x ? max_x : x;
-    y = y < 0 ? 0 : y > max_y ? max_y : y;
-    return command | ((uint32)x & mask) | (((uint32)y & mask) << shift);
-}
-
-uint32 sub_80080D84(uint32 packet, uint32 rectangle)
-{
-    uint32 end;
-    w_u8(packet + 3u, 2u);
-    w_u32(packet + 4u, native_sdk_draw_area_word(0xE3000000u, (sint16)r_u16(rectangle), (sint16)r_u16(rectangle + 2u)));
-    end = native_sdk_draw_area_word(0xE4000000u, (sint16)(r_u16(rectangle) + r_u16(rectangle + 4u) - 1u), (sint16)(r_u16(rectangle + 2u) + r_u16(rectangle + 6u) - 1u));
-    w_u32(packet + 8u, end);
-    return end;
-}
-
-uint32 sub_800805E0(uint32 environment)
-{
-    DRAWENV *draw;
-    FUNCTION_MARKER(0x800805E0u, "1.EXE");
-    draw = (DRAWENV *)psx_addr(environment, 92u);
-    PutDrawEnv(draw);
-    memcpy(psx_addr(0x80093B74u, 92u), draw, 92u);
-    return environment;
-}
-
-uint32 sub_80080800(uint32 destination)
-{
-    if (destination != 0u)
-        memcpy(psx_addr(destination, 92u), psx_addr(0x80093B74u, 92u), 92u);
-    return destination;
-}
-
-uint32 sub_800899C0(uint32 on_off, uint32 voice_mask)
-{
-    uint32 mask = voice_mask & 0xFFFFFFu;
-    uint32 high = mask >> 16u;
-    uint32 pending, opposite, result;
-    if (on_off != 0u && on_off != 1u)
-        return 1u;
-    if ((r_u32(0x800A52DCu) & 1u) == 0u)
-    {
-        SpuSetKey((sint32)on_off, mask);
-        result = r_u32(0x800A4E7Cu);
-        result = on_off ? result | mask : result & ~mask;
-        w_u32(0x800A4E7Cu, result);
-        return result;
-    }
-    pending = on_off ? 0x800B6898u : 0x800B689Cu;
-    opposite = on_off ? 0x800B689Cu : 0x800B6898u;
-    w_u16(pending, mask);
-    w_u16(pending + 2u, high);
-    w_u32(0x800A4EA8u, r_u32(0x800A4EA8u) | 1u);
-    result = r_u32(0x800A4EA4u);
-    w_u32(0x800A4EA4u, on_off ? result | mask : result & ~mask);
-    if ((r_u16(opposite) & mask) != 0u)
-        w_u16(opposite, r_u16(opposite) & ~mask);
-    result = r_u16(opposite + 2u) & high;
-    if (result != 0u)
-    {
-        result = r_u16(opposite + 2u) & ~high;
-        w_u16(opposite + 2u, result);
-    }
-    return result;
-}
-
-uint32 sub_80086EBC(uint32 attributes)
-{
-    SpuSetVoiceAttr((SpuVoiceAttr *)psx_addr(attributes, sizeof(SpuVoiceAttr)));
-    return 0u;
-}
-
-uint32 sub_80086EE4(uint32 voice_mask)
-{
-    return (uint32)SpuGetKeyStatus(voice_mask);
 }
 
 uint32 sub_80080294(uint32 rectangle, uint32 buffer)
@@ -332,33 +234,6 @@ uint32 sub_80080230(uint32 rectangle, uint32 buffer)
     PSX_RECT *rect = native_guest_pointer(rectangle, sizeof(PSX_RECT));
     size_t bytes = (size_t)(uint16)rect->w * (uint16)rect->h * 2u;
     return (uint32)LoadImagePSX(rect, native_guest_pointer(buffer, bytes));
-}
-
-uint32 sub_80080474(uint32 ordering, uint32 count)
-{
-    ClearOTagR(native_guest_pointer(ordering, (size_t)count * 4u), (sint32)count);
-    /* The reviewed image uses its static terminator at the head */
-    w_u32(ordering, 0x00093C20u);
-    return ordering;
-}
-
-uint32 sub_8008056C(uint32 ordering)
-{
-    DrawOTag(native_guest_pointer(ordering, 4u));
-    /* The synchronous queue path returns zero at original 8008216C */
-    return 0u;
-}
-
-void sub_80083868(uint32 matrix)
-{
-    uint32 index;
-    for (index = 0u; index < 5u; ++index)
-        xport_gte_write_control(16u + index, r_u32(matrix + 4u * index));
-}
-
-void sub_80083898(uint32 distance, uint32 projection)
-{
-    SetFogNear((sint32)distance, (sint32)projection);
 }
 
 uint32 sub_8007ECE0(uint32 callback)

@@ -1,3 +1,4 @@
+#include "scene_memory.h"
 #include "draft_adapters.h"
 #include <stdlib.h>
 
@@ -23,7 +24,7 @@ uint32 draft_scratch_adapter(uint32 bytes)
 {
     uint32 rounded = (bytes + 15u) & ~15u;
     uint32 bottom = draft_stack_cursor - rounded;
-    if (rounded < bytes || bottom > draft_stack_cursor || bottom < 0x800C15E8u || bottom < r_u32(0x800A63E0u))
+    if (rounded < bytes || bottom > draft_stack_cursor || bottom < 0x800C15E8u || bottom < scene_memory.next)
     {
 #ifndef NDEBUG
         fprintf(stderr, "Native temporary stack exhausted: %08X bytes %u\n", draft_stack_cursor, bytes);
@@ -42,7 +43,7 @@ void draft_scratch_guest_frame(uint32 entry_sp, uint32 bytes)
         physical &= 0x1FFFFFu;
     entry_sp = physical | 0x80000000u;
     bottom = entry_sp - bytes;
-    if (bottom > entry_sp || bottom < r_u32(0x800A63E0u))
+    if (bottom > entry_sp || bottom < scene_memory.next)
     {
 #ifndef NDEBUG
         fprintf(stderr, "Native guest frame overlaps heap: SP %08X bytes %u\n", entry_sp, bytes);

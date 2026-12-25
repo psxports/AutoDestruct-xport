@@ -1,3 +1,4 @@
+#include "game_display.h"
 #include "draft_signatures.h"
 
 void sub_80076FE8(uint32 value)
@@ -77,5 +78,5 @@ uint32 sub_800781CC(uint32 glyph, uint32 color, uint32 x, uint32 y, uint32 depth
     draft_call_adapter(0x80041C9C, 0x800A98D4, 0x54000040, width, height, page, u, v, clut_x, 481);
     draft_call_adapter(0x80041D90, 0x800A98D4, color);
     draft_call_adapter(0x80041DB4, 0x800A98D4, x, y, 0);
-    return (uint32)draft_call_adapter(0x80020AB4, 0x800A98D4, r_u32(0x800A9A74) + 4 * depth, 1, 0);
+    return (uint32)draft_call_adapter(0x80020AB4, 0x800A98D4, game_display.ordering + 4 * depth, 1, 0);
 }

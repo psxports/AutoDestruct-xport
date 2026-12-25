@@ -1,18 +1,21 @@
+#include "collision_shapes.h"
+#include "game_time.h"
+#include "game_trig.h"
 #include "native_call_dispatch.h"
 
 static uint32 angle_tick_step(uint32 magnitude)
 {
-    uint32 tick = (uint32)((sint32)r_u32(0x800A63D8u) >> 8);
+    uint32 tick = (frame_ticks << 8);
     return (uint32)((sint32)(magnitude * tick) >> 16);
 }
 
 uint32 sub_800514A0(uint32 address, uint32 object)
 {
     FUNCTION_MARKER(0x800514A0u, "1.EXE");
-    uint32 model = r_u8(r_u32(0x800A8548u) + r_u16(object + 32u));
-    uint32 physical = r_u32(0x800A90ACu) + 40u * model;
+    uint32 model = collision_shape_id(r_u16(object + 32u));
+    const COLLISION_SHAPE *physical = collision_shape(model);
     uint32 angle = r_u16(address) & 4095u;
-    sint32 limit = (sint16)sub_80055A9C((uint32)(sint32)(sint16)r_u16(physical + 32u), (uint32)(sint32)(sint16)r_u16(physical + 36u));
+    sint32 limit = (sint16)vector_bearing((uint32)(sint32)(sint16)physical->height, (uint32)(sint32)(sint16)physical->width);
     sint32 current = (sint32)angle;
     uint32 next, target;
     switch (angle >> 10)

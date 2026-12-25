@@ -1,3 +1,6 @@
+#include "mission.h"
+#include "scene_actors.h"
+#include "sound_voices.h"
 #include "draft_signatures.h"
 
 static void object_transfer_words(uint32 destination, uint32 source, uint32 bytes)
@@ -32,24 +35,24 @@ static void object_transfer_words(uint32 destination, uint32 source, uint32 byte
 
 uint32 sub_8004561C(uint32 destination, uint32 source)
 {
-    uint32 flags, type, index, list, owner, first, second, third;
-    sint32 count, reference;
+    uint32 flags, type, index, owner, first, second, third;
+    sint32 reference;
     FUNCTION_MARKER(0x8004561Cu, "1.EXE");
 
-    if (r_u32(0x800A9A58u) == source)
-        w_u32(0x800A9A58u, destination);
-    if (r_u32(0x800A622Cu) == source)
-        w_u32(0x800A622Cu, destination);
-    if (r_u16(0x800A9730u) == r_u16(source + 68u))
-        w_u16(0x800A9730u, r_u16(destination + 68u));
-    if (r_u16(0x800A9A78u) == r_u16(source + 68u))
-        w_u16(0x800A9A78u, r_u16(destination + 68u));
+    if (scene_actors.camera_target == source)
+        select_camera_target(destination);
+    if (scene_actors.mission_target == source)
+        select_mission_target(destination);
+    if (mission_targets.primary == source->mission_id)
+        mission_targets.primary = destination->mission_id;
+    if (mission_targets.secondary == source->mission_id)
+        mission_targets.secondary = destination->mission_id;
     flags = r_u8(destination + 14u) & 8u;
     w_u8(destination + 64u, r_u8(source + 64u));
     w_u8(destination + 14u, flags ? r_u8(source + 14u) | 8u : r_u8(source + 14u) & 0xF7u);
     object_transfer_words(destination + 20u, source + 20u, 36u);
     w_u16(destination + 58u, r_u16(source + 58u));
-    w_u16(destination + 176u, r_u16(source + 176u));
+    destination->armor = source->armor;
     w_u32(destination + 100u, r_u32(source + 100u));
     w_u32(destination + 104u, r_u32(source + 104u));
     w_u16(destination + 182u, r_u16(source + 182u));
@@ -71,12 +74,12 @@ uint32 sub_8004561C(uint32 destination, uint32 source)
     w_u32(destination + 128u, first);
     w_u32(destination + 132u, second);
     w_u32(destination + 136u, third);
-    w_u32(destination + 140u, r_u32(source + 140u));
+    destination->trail_emitter = source->trail_emitter;
     for (index = 0u; index < 4u; ++index)
         w_u16(destination + 72u + 2u * index, r_u16(source + 72u + 2u * index));
-    first = r_u8(source + 67u);
+    first = source->mission_role;
     w_u16(destination + 160u, 0xFFFFu);
-    w_u8(destination + 67u, first);
+    destination->mission_role = first;
 
     type = r_u8(source + 197u);
     if (type == 8u || type == 9u)
@@ -84,7 +87,7 @@ uint32 sub_8004561C(uint32 destination, uint32 source)
         object_transfer_words(destination + 280u, source + 280u, 20u);
         object_transfer_words(destination + 200u, source + 200u, 36u);
         object_transfer_words(destination + 236u, source + 236u, 36u);
-        sub_80036CFC(source + 194u);
+        sound_stop_loop(&source->voice);
     }
     else if (type == 22u)
     {
@@ -96,33 +99,18 @@ uint32 sub_8004561C(uint32 destination, uint32 source)
         if (type == 7u)
             object_transfer_words(destination + 324u, source + 324u, 36u);
         else
-            sub_80036CFC(source + 324u);
+            sound_stop_loop(&source->skid_voice);
         object_transfer_words(destination + 200u, source + 200u, 72u);
-        sub_80036CFC(source + 194u);
+        sound_stop_loop(&source->voice);
     }
 
-    count = (sint16)r_u16(0x800A7F3Cu);
-    if (count > 0)
-    {
-        list = r_u32(0x800A851Cu);
-        index = 0u;
-        do
-        {
-            if (r_u32(list) == source)
-                w_u32(list, destination);
-            ++index;
-            list += 4u;
-        } while ((sint32)index < (sint16)r_u16(0x800A7F3Cu));
-    }
-    count = (sint16)r_u16(0x800A6094u);
-    for (index = 0u; (sint32)index < count; ++index)
-        if (r_u32(0x800A8930u + 4u * index) == source)
-            w_u32(0x800A8930u + 4u * index, destination);
+    replace_mission_actor(source, destination);
+    rebind_mission_targets(source, destination);
     w_u16(destination + 158u, 0xFFFFu);
     reference = (sint16)r_u16(source + 162u);
     if (reference != -1)
     {
-        owner = r_u32(r_u32(0x800A851Cu) + 4u * (uint32)reference);
+        owner = mission_actor(reference);
         if (r_u8(owner + 64u) == 0u)
         {
             w_u8(owner + 66u, r_u8(owner + 66u) - 1u);
@@ -130,6 +118,6 @@ uint32 sub_8004561C(uint32 destination, uint32 source)
         }
     }
     w_u8(source + 14u, 1u);
-    w_u32(source + 140u, 0u);
+    source->trail_emitter = NULL;
     return 1u;
 }
