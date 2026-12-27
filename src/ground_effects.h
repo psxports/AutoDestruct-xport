@@ -1,5 +1,5 @@
-#ifndef AD_GROUND_EFFECTS_H
-#define AD_GROUND_EFFECTS_H
+#ifndef GROUND_EFFECTS_H
+#define GROUND_EFFECTS_H
 
 #include "scene_actors.h"
 

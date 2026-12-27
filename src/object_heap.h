@@ -1,11 +1,11 @@
-#ifndef AD_OBJECT_HEAP_H
-#define AD_OBJECT_HEAP_H
+#ifndef OBJECT_HEAP_H
+#define OBJECT_HEAP_H
 
 #include "xport.h"
 
 typedef struct OBJECT_BLOCK
 {
-    struct OBJECT_BLOCK *previous, *next, *retained, *target;
+    struct OBJECT_BLOCK *prev, *next, *retained, *target;
     uint32 offset, size, references;
 } OBJECT_BLOCK;
 

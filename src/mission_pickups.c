@@ -1,3 +1,11 @@
+#include <stdlib.h>
+#include <string.h>
+
+#include "psx.h"
+#include "hud.h"
+#include "time_trial.h"
+#include "game_data.h"
+#include "camera_view.h"
 #include "player_state.h"
 #include "mission.h"
 #include "actor_animation.h"
@@ -11,13 +19,10 @@
 #include "sound_voices.h"
 #include "sprite_effects.h"
 #include "weapons.h"
-#include "draft_signatures.h"
-#include <stdlib.h>
-#include <string.h>
 
 typedef struct
 {
-    uint32 position[3];
+    WORLD_VECTOR pos;
     sint16 id, kind, prerequisite, release_id;
     uint8 marked, enabled, reserved[2], role, unused;
     sint16 respawn, events[4], amount, level;
@@ -32,26 +37,26 @@ static void update_pickup(ACTOR *actor);
 
 static void show_pickup(uint32 kind, uint32 level)
 {
-    FUNCTION_MARKER(0x800595F0u, "1.EXE");
+    FUNCTION_MARKER(0x800595F0, "1.EXE");
     pickups.kind = kind;
     pickups.level = level;
     pickups.changed = 1;
-    w_u32(0x800A6260u, 0);
-    w_u32(0x800A6264u, 0);
+    hud.fuel_chime = 0;
+    hud.health_chime = 0;
 }
 
 static sint32 pickup_distance(const ACTOR *actor, uint32 axis)
 {
-    uint32 delta = actor->draw.position[axis] - mission_targets.player->draw.position[axis];
-    return (sint32)((sint32)delta < 0 ? 0u - delta : delta);
+    uint32 delta = actor->draw.pos.axis[axis] - mission_targets.player->draw.pos.axis[axis];
+    return ((sint32)delta < 0 ? 0 - delta : delta);
 }
 
 static int pickup_in_range(ACTOR *actor)
 {
     if (pickup_distance(actor, 0) >= 501 || pickup_distance(actor, 2) >= 501)
         return 0;
-    uint32 shape = collision_shape_id(actor->draw.model);
-    return pickup_distance(actor, 1) <= collision_shape(shape)->height + 400;
+    uint32 shape = col_shape_id(actor->draw.model);
+    return pickup_distance(actor, 1) <= col_shape(shape)->height + 400;
 }
 
 static void clear_pickup_target(ACTOR *actor)
@@ -62,14 +67,14 @@ static void clear_pickup_target(ACTOR *actor)
 
 static void rotate_pickup(ACTOR *actor, uint16 phase)
 {
-    GAME_ROTATION *rotation = &actor->parts[0].rotation;
-    make_yaw_rotation((uint32)(sint16)phase, rotation);
-    compose_rotation(&actor->draw.rotation, rotation, rotation);
+    GAME_ROTATION *rot = &actor->parts[0].rot;
+    make_yaw_rot(((sint16)phase), rot);
+    compose_rot(&actor->draw.rot, rot, rot);
 }
 
 static int bomb_expired(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x800464B0u, "1.EXE");
+    FUNCTION_MARKER(0x800464B0, "1.EXE");
     actor->pickup.phase -= frame_ticks;
     if ((sint16)actor->pickup.phase < 0)
     {
@@ -81,10 +86,10 @@ static int bomb_expired(ACTOR *actor)
             actor->pickup.amount = 0;
             if (actor->pickup.level == 27 || actor->pickup.level == 28)
             {
-                queue_blast(3072, actor->draw.position);
+                queue_blast(3072, &actor->draw.pos);
                 start_blast_wave(actor);
                 deactivate_actor(actor);
-                sound_play(13, 576, 128, actor->draw.position);
+                sound_play(13, 576, 128, &actor->draw.pos);
             }
             return 1;
         }
@@ -94,13 +99,13 @@ static int bomb_expired(ACTOR *actor)
         actor->pickup.amount += pickups.extra;
         pickups.extra = 0;
     }
-    pickups.seconds = (uint16)actor->pickup.amount;
+    pickups.seconds = actor->pickup.amount;
     return 0;
 }
 
 static int finish_bomb(ACTOR *actor, int carried)
 {
-    FUNCTION_MARKER(0x800465A8u, "1.EXE");
+    FUNCTION_MARKER(0x800465A8, "1.EXE");
     if (send_result_message(actor) || mission_actor_cancelled(actor))
     {
         pickups.seconds = 0;
@@ -115,18 +120,18 @@ static int finish_bomb(ACTOR *actor, int carried)
     actor->mission_pending = actor->mission_active = 0;
     actor->update = wait_for_bomb;
     clear_pickup_target(actor);
-    if (r_u32(0x800A8690u))
+    if (demo_mode)
         return 1;
     ACTOR *player = mission_targets.player;
     if (carried)
     {
-        sub_80052988(player);
-        sprite_start_actor_fire(player);
+        start_wreck_motion(player);
+        spr_start_actor_fire(player);
     }
     else
     {
-        w_u16(0x800A9030u, r_u8(0x800A7E83u));
-        sub_8005E2BC(2);
+        camera_control.prev_mode = camera_control.follow.mode;
+        raise_camera_mode(2);
         player->flags |= 130;
         mission_result = 2;
         queue_message(player->events[3], 0, 3);
@@ -136,18 +141,18 @@ static int finish_bomb(ACTOR *actor, int carried)
 
 static void carry_bomb(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x8004674Cu, "1.EXE");
+    FUNCTION_MARKER(0x8004674C, "1.EXE");
     if (!finish_bomb(actor, 1))
-        memcpy(actor->draw.position, mission_targets.player->draw.position, sizeof actor->draw.position);
+        actor->draw.pos = mission_targets.player->draw.pos;
 }
 
 static void update_bomb(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x800467A4u, "1.EXE");
+    FUNCTION_MARKER(0x800467A4, "1.EXE");
     if (finish_bomb(actor, 0) || actor->visibility < 6)
         return;
-    actor->pickup.kind += (5120u * (frame_ticks << 8)) >> 16;
-    rotate_pickup(actor, (uint16)actor->pickup.kind);
+    actor->pickup.kind += (5120 * (frame_ticks << 8)) >> 16;
+    rotate_pickup(actor, actor->pickup.kind);
     if (!pickup_in_range(actor))
         return;
     show_pickup(4, 28);
@@ -171,7 +176,7 @@ static void update_bomb(ACTOR *actor)
 
 static void wait_for_bomb(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x800469E8u, "1.EXE");
+    FUNCTION_MARKER(0x800469E8, "1.EXE");
     if (!send_result_message(actor))
         activate_mission_actor(actor, update_bomb, 1);
     else
@@ -180,11 +185,10 @@ static void wait_for_bomb(ACTOR *actor)
 
 static void collect_pickup(ACTOR *object)
 {
-    FUNCTION_MARKER(0x80046A58u, "1.EXE");
+    FUNCTION_MARKER(0x80046A58, "1.EXE");
     sint32 kind = object->pickup.kind, level = object->pickup.level;
     sint32 amount = object->pickup.amount, high, low, next;
-    uint32 result;
-    show_pickup((uint32)kind, (uint32)level);
+    show_pickup(kind, level);
     switch (kind)
     {
         case 0:
@@ -194,7 +198,7 @@ static void collect_pickup(ACTOR *object)
             }
             break;
         case 3:
-            high = (player_armor >> 8);
+            high = player_armor >> 8;
             low = (uint8)player_armor;
             next = low;
             if (level - 1 < high)
@@ -211,16 +215,15 @@ static void collect_pickup(ACTOR *object)
             }
             if ((sint16)next >= 256)
                 next = 255;
-            result = (((uint32)high << 8) & 0xFF00) | ((uint32)next & 255);
-            player_armor = (uint16)(result);
-            equip_armor((uint32)(sint16)player_armor);
+            player_armor = (uint16)((uint32)high << 8 & 0xFF00 | next & 255);
+            equip_armor(((sint16)player_armor));
             break;
         case 4:
-            unlock_weapon((uint32)level);
-            add_ammo((uint32)level, (uint32)amount);
+            unlock_weapon(level);
+            add_ammo(level, amount);
             break;
         case 7:
-            add_ammo((uint32)level, (uint32)amount);
+            add_ammo(level, amount);
             break;
         case 6:
             add_nitro();
@@ -229,24 +232,24 @@ static void collect_pickup(ACTOR *object)
             level = object->pickup.level - 1;
             if ((sint16)equipped_engine() < level)
             {
-                equip_engine((uint32)level);
-                result = (uint32)(sint32)(sint16)engine_speed();
-                result *= 18204;
-                player_state.speed_limit = result;
-                player_state.base_speed = result;
+                equip_engine(level);
+                uint32 engine_limit = ((sint16)engine_speed());
+                engine_limit *= 18204;
+                player_state.speed_limit = engine_limit;
+                player_state.base_speed = engine_limit;
             }
-            player_credits += (uint32)amount;
+            player_credits += amount;
             break;
         case 13:
             level = object->pickup.level - 1;
             if ((sint16)equipped_tires() < level)
             {
-                equip_tires((uint32)level);
+                equip_tires(level);
             }
-            player_credits += (uint32)amount;
+            player_credits += amount;
             break;
         default:
-            player_credits += (uint32)amount;
+            player_credits += amount;
             break;
     }
     if (object->flags & 8)
@@ -276,7 +279,7 @@ static void collect_pickup(ACTOR *object)
 
 static void respawn_pickup(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x80046DD4u, "1.EXE");
+    FUNCTION_MARKER(0x80046DD4, "1.EXE");
     actor->pickup.phase -= frame_ticks;
     if ((sint16)actor->pickup.phase <= 0)
     {
@@ -287,12 +290,12 @@ static void respawn_pickup(ACTOR *actor)
 
 static void respawn_cash(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x80046E18u, "1.EXE");
-    if ((sint32)player_credits >= 500 || (sint32)pickups.previous_cash >= 500 || (game_random() & 255))
+    FUNCTION_MARKER(0x80046E18, "1.EXE");
+    if ((sint32)player_credits >= 500 || (sint32)pickups.prev_cash >= 500 || game_random() & 255)
         return;
     actor->flags |= 2;
     actor->update = update_pickup;
-    pickups.previous_cash += (uint32)actor->pickup.amount;
+    pickups.prev_cash += actor->pickup.amount;
 }
 
 static int pickup_ready(ACTOR *actor)
@@ -303,19 +306,19 @@ static int pickup_ready(ACTOR *actor)
         actor->update = idle_actor;
         return 0;
     }
-    if (actor->mission_role && !r_u32(0x800A9760u))
+    if (actor->mission_role && !time_trial.active)
         track_primary_objective(actor);
     return actor->visibility >= 5;
 }
 
 static void update_pickup(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x80046E9Cu, "1.EXE");
+    FUNCTION_MARKER(0x80046E9C, "1.EXE");
     if (actor->pickup.kind == 1)
-        pickups.cash += (uint32)actor->pickup.amount;
+        pickups.cash += actor->pickup.amount;
     if (!pickup_ready(actor))
         return;
-    actor->pickup.phase += (5120u * (frame_ticks << 8)) >> 16;
+    actor->pickup.phase += (5120 * (frame_ticks << 8)) >> 16;
     rotate_pickup(actor, actor->pickup.phase);
     if (!pickup_in_range(actor))
         return;
@@ -323,7 +326,7 @@ static void update_pickup(ACTOR *actor)
     if (actor->pickup.respawn)
     {
         actor->update = respawn_pickup;
-        actor->pickup.phase = (uint16)((uint32)actor->pickup.respawn * mission_tick_rate);
+        actor->pickup.phase = (uint16)(actor->pickup.respawn * mission_tick_rate);
     }
     else if (actor->pickup.kind == 1 && actor->pickup.amount < 1001)
         actor->update = respawn_cash;
@@ -333,7 +336,7 @@ static void update_pickup(ACTOR *actor)
 
 static void wait_for_pickup(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x80047124u, "1.EXE");
+    FUNCTION_MARKER(0x80047124, "1.EXE");
     if (!send_result_message(actor))
         activate_mission_actor(actor, update_pickup, 1);
     else
@@ -342,17 +345,17 @@ static void wait_for_pickup(ACTOR *actor)
 
 static void update_rescue(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x80047194u, "1.EXE");
+    FUNCTION_MARKER(0x80047194, "1.EXE");
     if (!pickup_ready(actor))
         return;
-    actor->animation.time += (frame_ticks << 8) << 7;
-    uint32 limit = animation_duration(actor->animation.state) << 16;
-    if ((sint32)actor->animation.time >= (sint32)limit)
-        actor->animation.time -= limit;
-    const uint32 *player = mission_targets.player->draw.position;
-    uint32 *position = actor->draw.position;
-    animation_pose(actor, (uint32)(sint16)vector_bearing(player[0] - position[0], player[2] - position[2]));
-    position[1] = 0u - terrain_height(position, NULL, NULL, NULL) - animation_height(actor->animation.state, actor->animation.time) + 40u;
+    actor->anim.time += (frame_ticks << 8) << 7;
+    uint32 limit = anim_duration(actor->anim.state) << 16;
+    if ((sint32)actor->anim.time >= (sint32)limit)
+        actor->anim.time -= limit;
+    const WORLD_VECTOR *player = &mission_targets.player->draw.pos;
+    WORLD_VECTOR *pos = &actor->draw.pos;
+    anim_pose(actor, ((sint16)vector_bearing(player->ux - pos->ux, player->uz - pos->uz)));
+    pos->uy = 0 - terrain_height(pos, NULL, NULL, NULL) - anim_height(actor->anim.state, actor->anim.time) + 40;
     if (pickup_distance(actor, 0) < 501 && pickup_distance(actor, 2) < 501 && pickup_distance(actor, 1) < 401)
     {
         collect_pickup(actor);
@@ -362,7 +365,7 @@ static void update_rescue(ACTOR *actor)
 
 static void wait_for_rescue(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x800473C8u, "1.EXE");
+    FUNCTION_MARKER(0x800473C8, "1.EXE");
     if (!send_result_message(actor))
         activate_mission_actor(actor, update_rescue, 1);
     else
@@ -403,18 +406,18 @@ static void init_pickup_model(ACTOR *actor)
     ACTOR_DRAW *part = &actor->parts[0];
     part->model = scene_model_id(model);
     part->depth_bias = 8;
-    make_scene_rotation(0, 0, 0, &part->rotation);
+    make_scene_rot(0, 0, 0, &part->rot);
     attach_actor_models(actor, 1);
-    sint16 height = collision_shape(collision_shape_id(actor->draw.model))->height;
-    actor->draw.position[1] -= (uint32)(height >> 1);
-    memcpy(part->position, actor->draw.position, sizeof part->position);
-    part->position[1] -= 350;
+    sint16 height = col_shape(col_shape_id(actor->draw.model))->height;
+    actor->draw.pos.uy -= height >> 1;
+    part->pos = actor->draw.pos;
+    part->pos.uy -= 350;
 }
 
-uint32 load_mission_pickup(const void *record, uint32 available)
+uint32 load_mission_pickup(const void *rec, uint32 available)
 {
     static const uint16 models[] = {142, 142, 0, 142, 142, 142, 142, 142, 192, 193, 190, 191, 142, 142, 0, 0};
-    const PICKUP_RECORD *item = record;
+    const PICKUP_RECORD *item = rec;
     if (available < sizeof(*item) || (uint16)item->kind >= 16)
         abort();
     int rescue = item->kind == 2;
@@ -422,15 +425,14 @@ uint32 load_mission_pickup(const void *record, uint32 available)
     actor->draw.depth_bias = 8;
     if (rescue)
     {
-        uint32 variant = item->level == 2 ? 4 : item->level == 1 ? 3 : 1;
-        animation_set_parts(actor, variant, 8);
-        actor->animation.state = 2;
+        anim_set_parts(actor, (item->level == 2 ? 4 : item->level == 1 ? 3 : 1), 8);
+        actor->anim.state = 2;
         attach_actor_models(actor, 10);
         actor->update = wait_for_rescue;
     }
     else
         actor->update = wait_for_pickup;
-    make_scene_rotation(0, 0, 0, &actor->draw.rotation);
+    make_scene_rot(0, 0, 0, &actor->draw.rot);
     memcpy(actor->events, item->events, sizeof actor->events);
     if (!rescue)
         actor->draw.model = scene_model_id(models[item->kind]);
@@ -438,7 +440,7 @@ uint32 load_mission_pickup(const void *record, uint32 available)
         actor->flags |= 2;
     if (item->marked)
         actor->flags |= 8;
-    place_mission_actor(actor, item->position);
+    place_mission_actor(actor, &item->pos);
     actor->pickup.kind = item->kind == 7 ? 4 : item->kind;
     actor->pickup.level = item->level;
     actor->pickup.amount = item->amount;
@@ -451,11 +453,10 @@ uint32 load_mission_pickup(const void *record, uint32 available)
     if (rescue)
     {
         actor->kind = item->role ? 12 : 4;
-        const uint32 *player = mission_targets.player->draw.position;
-        uint32 *position = actor->draw.position;
-        uint32 angle = vector_bearing(player[0] - position[0], player[2] - position[2]);
-        animation_pose(actor, (uint32)(sint16)(0u - angle));
-        position[1] -= animation_height(actor->animation.state, actor->animation.time);
+        const WORLD_VECTOR *player = &mission_targets.player->draw.pos;
+        WORLD_VECTOR *pos = &actor->draw.pos;
+        anim_pose(actor, ((sint16)(0 - vector_bearing(player->ux - pos->ux, player->uz - pos->uz))));
+        pos->uy -= anim_height(actor->anim.state, actor->anim.time);
     }
     else
     {

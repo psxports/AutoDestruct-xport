@@ -42,10 +42,10 @@ def main():
     for left, right in zip(rows, rows[1:]):
         if left['first_sector'] + left['sectors'] > right['first_sector']:
             raise ValueError('Overlapping extracted XA ranges')
-    text = '// Generated from complete extracted XA sector headers\nstatic const AdCdFile ad_cd_index[] = {\n'
+    text = '// generated from complete extracted XA sector headers\nstatic const XA_FILE cd_idx[] = {\n'
     text += ''.join('    {"%s", %du, %du, %du},\n' % (r['path'], r['first_sector'], r['sectors'], r['header_bytes']) for r in rows)
     text += '};\n'
-    (ROOT / 'src/native_data_cd_files.h').write_bytes(text.encode())
+    (ROOT / 'src/data_cd_files.h').write_bytes(text.encode())
     (ROOT / 'status/xa-file-source-index.json').write_text(json.dumps(dict(
         source='Extracted RIFF/CDXA files; every physical sector address checked', files=rows), indent=2) + '\n')
     print(json.dumps(dict(files=len(rows), sectors=sum(r['sectors'] for r in rows))))

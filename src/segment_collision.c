@@ -1,8 +1,9 @@
+#include <stdlib.h>
+
 #include "segment_collision.h"
 #include "game_trig.h"
 #include "map_objects.h"
 #include "psx.h"
-#include <stdlib.h>
 
 typedef struct
 {
@@ -11,19 +12,19 @@ typedef struct
 
 static sint32 wall_slope(uint32 numerator, uint32 denominator)
 {
-    if (!denominator || (denominator == 0xFFFFFFFFu && numerator == 0x80000000u))
+    if (!denominator || denominator == 0xFFFFFFFF && numerator == 0x80000000)
         abort();
     return (sint32)numerator / (sint32)denominator;
 }
 
-static sint32 segment_divide(sint32 numerator, sint32 denominator)
+static sint32 seg_divide(sint32 numerator, sint32 denominator)
 {
     if (denominator == 0)
     {
         xport_mips_break(7);
         return 0;
     }
-    if (denominator == -1 && numerator == (sint32)0x80000000)
+    if (denominator == -1 && numerator == -2147483647 - 1)
     {
         xport_mips_break(6);
         return 0;
@@ -31,156 +32,165 @@ static sint32 segment_divide(sint32 numerator, sint32 denominator)
     return numerator / denominator;
 }
 
-static uint32 intersect_edge(uint32 ua, uint32 ub, SEGMENT_POINT *point, uint32 uc, uint32 ud, uint32 ue, uint32 uf, SEGMENT_POINT *normal, uint32 us, uint32 ut)
+static uint32 intersect_edge(uint32 start_x, uint32 start_z, SEGMENT_POINT *point, uint32 edge_x0, uint32 edge_z0, uint32 edge_x1, uint32 edge_z1, SEGMENT_POINT *n, uint32 ray_slope, uint32 inverse_slope)
 {
-    FUNCTION_MARKER(0x8002F7E0u, "1.EXE");
-    sint32 a = (sint32)ua, b = (sint32)ub, c = (sint32)uc, d = (sint32)ud, e = (sint32)ue, f = (sint32)uf, s = (sint32)us;
-    sint32 px = (sint32)point->x, pz = (sint32)point->z, x, z = b, k, q, m, n, sx = -2, sz = -2, lo, hi, za, zb, length, distance, third;
-    uint32 result = 4, angle;
-    if (a == px && (c == e || b == pz))
+    FUNCTION_MARKER(0x8002F7E0, "1.EXE");
+    sint32 sx0 = start_x, sz0 = start_z, ex0 = edge_x0, ez0 = edge_z0, ex1 = edge_x1, ez1 = edge_z1, signed_slope = ray_slope;
+    sint32 end_x = point->x;
+    sint32 end_z = point->z;
+    sint32 x;
+    sint32 z = sz0;
+    sint32 edge_slope;
+    sint32 x_q4;
+    uint32 bias_x = -2;
+    uint32 bias_z = -2;
+    sint32 min_x;
+    sint32 max_x;
+    sint32 min_z;
+    sint32 max_z;
+    sint32 hit_sq;
+    sint32 third_sq;
+    uint32 region = 4, angle;
+    if (sx0 == end_x && (ex0 == ex1 || sz0 == end_z) || (sz0 == end_z || ex0 == ex1) && ez0 == ez1)
         return 0;
-    if ((b == pz || c == e) && d == f)
-        return 0;
-    if (e == c)
+    if (ex1 == ex0)
     {
-        x = e;
-        if (b != pz)
-            z = (sint32)(ub + (uint32)((sint32)(us * (ua - ue)) >> 10));
+        x = ex1;
+        if (sz0 != end_z)
+            z = start_z + ((sint32)(ray_slope * (start_x - edge_x1)) >> 10);
     }
     else
     {
-        x = a;
-        if (f == d)
+        x = sx0;
+        if (ez1 == ez0)
         {
-            z = f;
-            if (px != a)
-                x = (sint32)(ua + (uint32)((sint32)((uf - ub) * ut) >> 10));
+            z = ez1;
+            if (end_x != sx0)
+                x = start_x + ((sint32)((edge_z1 - start_z) * inverse_slope) >> 10);
         }
-        else if (px == a)
-            z = (sint32)(ud + (uint32)segment_divide((sint32)((ud - uf) * (uc - ua)), (sint32)(ue - uc)));
-        else if (pz == b)
-            x = (sint32)(uc + (uint32)segment_divide((sint32)((ub - ud) * (ue - uc)), (sint32)(uf - ud)));
+        else if (end_x == sx0)
+            z = edge_z0 + seg_divide((edge_z0 - edge_z1) * (edge_x0 - start_x), edge_x1 - edge_x0);
+        else if (end_z == sz0)
+            x = edge_x0 + seg_divide((start_z - edge_z0) * (edge_x1 - edge_x0), edge_z1 - edge_z0);
         else
         {
-            k = segment_divide((sint32)((ud - uf) << 10), (sint32)(ue - uc));
-            if (s == k)
+            edge_slope = seg_divide((edge_z0 - edge_z1) << 10, edge_x1 - edge_x0);
+            if (signed_slope == edge_slope)
                 return 0;
-            q = segment_divide((sint32)((((ub - ud) << 10) + us * ua - (uint32)k * uc) << 4), (sint32)(us - (uint32)k));
-            m = s < 0 ? (sint32)(0 - us) : s;
-            n = k < 0 ? (sint32)(0 - (uint32)k) : k;
-            z = n >= m ? (sint32)(ub + (uint32)((sint32)(us * ((ua << 4) - (uint32)q)) >> 14)) : (sint32)(ud + (uint32)((sint32)((uint32)k * ((uc << 4) - (uint32)q)) >> 14));
-            x = q >> 4;
+            x_q4 = seg_divide((((start_z - edge_z0) << 10) + ray_slope * start_x - edge_slope * edge_x0) << 4, ray_slope - edge_slope);
+            z = (edge_slope < 0 ? (sint32)(0 - (uint32)edge_slope) : edge_slope) >= (signed_slope < 0 ? (sint32)(0 - ray_slope) : signed_slope) ? (sint32)(start_z + ((sint32)(ray_slope * ((start_x << 4) - x_q4)) >> 14)) : (sint32)(edge_z0 + ((sint32)(edge_slope * ((edge_x0 << 4) - x_q4)) >> 14));
+            x = x_q4 >> 4;
         }
     }
-    if (px < a)
+    if (end_x < sx0)
     {
-        sx = 2;
-        lo = px;
-        hi = a;
+        bias_x = 2;
+        min_x = end_x;
+        max_x = sx0;
     }
     else
     {
-        lo = a;
-        hi = px;
+        min_x = sx0;
+        max_x = end_x;
     }
-    if (pz < b)
+    if (end_z < sz0)
     {
-        sz = 2;
-        za = pz;
-        zb = b;
+        bias_z = 2;
+        min_z = end_z;
+        max_z = sz0;
     }
     else
     {
-        za = b;
-        zb = pz;
+        min_z = sz0;
+        max_z = end_z;
     }
-    if (x < lo || x > hi || z < za || z > zb || x < (c < e ? c : e) || x > (c < e ? e : c) || z < (d < f ? d : f) || z > (d < f ? f : d))
+    if (x < min_x || x > max_x || z < min_z || z > max_z || x < (ex0 < ex1 ? ex0 : ex1) || x > (ex0 < ex1 ? ex1 : ex0) || z < (ez0 < ez1 ? ez0 : ez1) || z > (ez0 < ez1 ? ez1 : ez0))
         return 0;
-    length = (sint32)((ue - uc) * (ue - uc) + (uf - ud) * (uf - ud));
-    third = length / 3;
-    distance = (sint32)(((uint32)x - uc) * ((uint32)x - uc) + ((uint32)z - ud) * ((uint32)z - ud));
-    if (distance <= third)
-        result = 1;
-    else if (distance < (sint32)((uint32)third << 1))
-        result = 2;
-    point->x = (uint32)x + (uint32)sx;
-    point->z = (uint32)z + (uint32)sz;
-    if (e == c)
+    third_sq = ((sint32)((edge_x1 - edge_x0) * (edge_x1 - edge_x0) + (edge_z1 - edge_z0) * (edge_z1 - edge_z0))) / 3;
+    hit_sq = (x - edge_x0) * (x - edge_x0) + (z - edge_z0) * (z - edge_z0);
+    if (hit_sq <= third_sq)
+        region = 1;
+    else if (hit_sq < (sint32)((uint32)third_sq << 1))
+        region = 2;
+    point->x = x + bias_x;
+    point->z = z + bias_z;
+    if (ex1 == ex0)
     {
-        normal->x = (uint32)(((sint32)(uf - ud) >> 31) | 1) << 16;
-        normal->z = 0;
+        n->x = (uint32)((sint32)(edge_z1 - edge_z0) >> 31 | 1) << 16;
+        n->z = 0;
     }
-    else if (f == d)
+    else if (ez1 == ez0)
     {
-        normal->x = 0;
-        normal->z = (uint32)(((sint32)(uc - ue) >> 31) | 1) << 16;
+        n->x = 0;
+        n->z = (uint32)((sint32)(edge_x0 - edge_x1) >> 31 | 1) << 16;
     }
     else
     {
-        angle = vector_bearing(ue - uc, uf - ud) & 4095u;
-        normal->x = (uint32)(16 * game_cosine[angle]);
-        angle = vector_bearing(ue - uc, uf - ud) & 4095u;
-        normal->z = (uint32)(-16 * game_sine[angle]);
+        angle = vector_bearing(edge_x1 - edge_x0, edge_z1 - edge_z0) & 4095;
+        n->x = 16 * game_cosine[angle];
+        angle = vector_bearing(edge_x1 - edge_x0, edge_z1 - edge_z0) & 4095;
+        n->z = -16 * game_sine[angle];
     }
-    return result;
+    return region;
 }
 
-uint32 clip_segment_to_quad(uint32 *start, uint32 *end, const SHORT_POINT *corners)
+uint32 clip_seg_to_quad(WORLD_VECTOR *start, WORLD_VECTOR *end, const SHORT_POINT *corners)
 {
-    FUNCTION_MARKER(0x8002A38Cu, "1.EXE");
-    uint32 x = start[0], z = start[2], tx = end[0], tz = end[2], x_slope = 0u, z_slope = 0u;
-    SEGMENT_POINT normal = {0};
+    FUNCTION_MARKER(0x8002A38C, "1.EXE");
+    uint32 x = start->ux, z = start->uz, tx = end->ux, tz = end->uz, x_slope = 0, z_slope = 0;
+    SEGMENT_POINT n = {0};
     SEGMENT_POINT point = {tx, tz};
-    uint32 result = 0u, i;
+    uint32 hit_mask = 0, i;
     if (tx != x)
         x_slope = (uint32)((sint64)(sint32)((z - tz) << 10) / (sint32)(tx - x));
     if (tz != z)
         z_slope = (uint32)((sint64)(sint32)((tx - x) << 10) / (sint32)(tz - z));
-    for (i = 0; i < 4u; ++i)
+    for (i = 0; i < 4; ++i)
     {
-        uint32 next = (i + 1u) & 3u;
-        uint32 hit = intersect_edge(x, z, &point, (uint32)corners[i].x, (uint32)corners[i].z, (uint32)corners[next].x, (uint32)corners[next].z, &normal, x_slope, z_slope);
+        uint32 next = i + 1 & 3;
+        uint32 hit = intersect_edge(x, z, &point, corners[i].x, corners[i].z, corners[next].x, corners[next].z, &n, x_slope, z_slope);
         if (hit)
         {
-            end[0] = point.x;
-            end[2] = point.z;
+            end->ux = point.x;
+            end->uz = point.z;
         }
-        if (i == 0u || (hit << 16))
+        if (i == 0 || hit << 16)
         {
-            if (i == 0u)
-                result = hit;
+            if (i == 0)
+                hit_mask = hit;
             else
-                result = hit << (i * 3u);
+                hit_mask = hit << (i * 3);
         }
     }
-    result = (uint32)(sint32)(sint16)result;
-    if (result)
+    hit_mask = ((sint16)hit_mask);
+    if (hit_mask)
     {
-        start[0] = normal.x;
-        start[2] = normal.z;
+        start->ux = n.x;
+        start->uz = n.z;
     }
-    return result;
+    return hit_mask;
 }
 
-static uint32 clip_against_walls(uint32 *first, uint32 *second, uint32 average, uint32 index, uint32 bx, uint32 bz)
+static uint32 clip_against_walls(WORLD_VECTOR *ray_start, WORLD_VECTOR *ray_end, uint32 avg, uint32 idx, uint32 bx, uint32 bz)
 {
-    FUNCTION_MARKER(0x8002EDDCu, "1.EXE");
-    uint32 sx = first[0] - bx, sz = first[2] - bz;
-    uint32 ex = second[0] - bx, ez = second[2] - bz, sum = 0u, tag;
-    uint32 x_slope = ex != sx ? (uint32)wall_slope((sz - ez) << 10, ex - sx) : 0u;
-    uint32 z_slope = ez != sz ? (uint32)wall_slope((ex - sx) << 10, ez - sz) : 0u;
+    FUNCTION_MARKER(0x8002EDDC, "1.EXE");
+    uint32 sx = ray_start->ux - bx, sz = ray_start->uz - bz;
+    uint32 ex = ray_end->ux - bx, ez = ray_end->uz - bz, sum = 0, tag;
+    uint32 x_slope = ex != sx ? (uint32)wall_slope((sz - ez) << 10, ex - sx) : 0;
+    uint32 z_slope = ez != sz ? (uint32)wall_slope((ex - sx) << 10, ez - sz) : 0;
     SEGMENT_POINT point = {ex, ez};
-    SEGMENT_POINT normal = {0};
+    SEGMENT_POINT n = {0};
     uint32 touched = 0;
     do
     {
-        uint32 y = 0u - average, i;
-        sint32 px[4], pz[4], minx = (sint32)sx, maxx = (sint32)point.x;
-        sint32 minz = (sint32)sz, maxz = (sint32)point.z;
-        uint32 left = 1u, right = 1u, below = 1u, above = 1u;
-        tag = map_objects.wall_lists[index++];
-        const TERRAIN_WALL *polygon = &map_objects.walls[tag & 0x7FFFu];
-        if ((sint32)y >= (sint32)polygon->top || (sint32)y <= (sint32)polygon->bottom)
+        sint32 y = 0 - avg;
+        uint32 i;
+        sint32 px[4], pz[4], minx = sx, maxx = point.x;
+        sint32 minz = sz, maxz = point.z;
+        uint32 left = 1, right = 1, below = 1, above = 1;
+        tag = map_objects.wall_lists[idx++];
+        const TERRAIN_WALL *polygon = &map_objects.walls[tag & 0x7FFF];
+        if (y >= polygon->top || y <= polygon->bottom)
             continue;
         if (minx > maxx)
         {
@@ -194,7 +204,7 @@ static uint32 clip_against_walls(uint32 *first, uint32 *second, uint32 average, 
             minz = maxz;
             maxz = t;
         }
-        for (i = 0; i < 4u; ++i)
+        for (i = 0; i < 4; ++i)
         {
             px[i] = polygon->corners[i].x;
             pz[i] = polygon->corners[i].z;
@@ -206,13 +216,13 @@ static uint32 clip_against_walls(uint32 *first, uint32 *second, uint32 average, 
         if (!(left || right || below || above))
         {
             uint32 edge, contribution;
-            edge = intersect_edge(sx, sz, &point, (uint32)px[0], (uint32)pz[0], (uint32)px[1], (uint32)pz[1], &normal, x_slope, z_slope);
+            edge = intersect_edge(sx, sz, &point, px[0], pz[0], px[1], pz[1], &n, x_slope, z_slope);
             touched |= edge;
-            contribution = intersect_edge(sx, sz, &point, (uint32)px[1], (uint32)pz[1], (uint32)px[2], (uint32)pz[2], &normal, x_slope, z_slope) * 4u;
+            contribution = intersect_edge(sx, sz, &point, px[1], pz[1], px[2], pz[2], &n, x_slope, z_slope) * 4;
             touched |= contribution;
             if ((uint16)contribution)
             {
-                contribution = (uint32)(sint32)(sint16)contribution;
+                contribution = ((sint16)contribution);
                 if ((uint16)edge)
                 {
                     sum += contribution;
@@ -220,11 +230,11 @@ static uint32 clip_against_walls(uint32 *first, uint32 *second, uint32 average, 
                 }
                 edge = contribution;
             }
-            contribution = intersect_edge(sx, sz, &point, (uint32)px[2], (uint32)pz[2], (uint32)px[3], (uint32)pz[3], &normal, x_slope, z_slope) * 16u;
+            contribution = intersect_edge(sx, sz, &point, px[2], pz[2], px[3], pz[3], &n, x_slope, z_slope) * 16;
             touched |= contribution;
             if ((uint16)contribution)
             {
-                contribution = (uint32)(sint32)(sint16)contribution;
+                contribution = ((sint16)contribution);
                 if ((uint16)edge)
                 {
                     sum += contribution;
@@ -232,105 +242,95 @@ static uint32 clip_against_walls(uint32 *first, uint32 *second, uint32 average, 
                 }
                 edge = contribution;
             }
-            contribution = (uint32)(sint32)(sint16)(intersect_edge(sx, sz, &point, (uint32)px[3], (uint32)pz[3], (uint32)px[0], (uint32)pz[0], &normal, x_slope, z_slope) << 6);
+            contribution = ((sint16)(intersect_edge(sx, sz, &point, px[3], pz[3], px[0], pz[0], &n, x_slope, z_slope) << 6));
             touched |= contribution;
             if ((uint16)contribution)
-                contribution = contribution == 256u ? 1u : contribution & 0xFFFDu;
+                contribution = contribution == 256 ? 1 : contribution & 0xFFFD;
             else
                 contribution = edge;
             sum += contribution;
         }
-    } while (!(tag & 0x8000u));
+    } while (!(tag & 0x8000));
     if (touched)
     {
-        first[0] = normal.x;
-        first[2] = normal.z;
+        ray_start->ux = n.x;
+        ray_start->uz = n.z;
     }
     if (!(uint16)sum)
-        return 0u;
-    second[0] = point.x + bx;
-    second[2] = point.z + bz;
-    return 1u;
+        return 0;
+    ray_end->ux = point.x + bx;
+    ray_end->uz = point.z + bz;
+    return 1;
 }
 
-uint32 clip_segment_to_map(uint32 *start, uint32 *end)
+uint32 clip_seg_to_map(WORLD_VECTOR *start, WORLD_VECTOR *end)
 {
-    FUNCTION_MARKER(0x8002F3FCu, "1.EXE");
-    uint32 average = (uint32)((sint32)(start[1] + end[1]) >> 1);
+    FUNCTION_MARKER(0x8002F3FC, "1.EXE");
+    uint32 avg = (sint32)(start->uy + end->uy) >> 1;
     uint32 cells[4], xs[4], zs[4];
-    uint32 index, value;
-    xs[0] = xs[2] = start[0];
-    xs[1] = xs[3] = end[0];
-    zs[0] = zs[3] = start[2];
-    zs[1] = zs[2] = end[2];
-    for (index = 0; index < 4u; ++index)
+    uint32 idx, wall_list;
+    xs[0] = xs[2] = start->ux;
+    xs[1] = xs[3] = end->ux;
+    zs[0] = zs[3] = start->uz;
+    zs[1] = zs[2] = end->uz;
+    for (idx = 0; idx < 4; ++idx)
     {
-        cells[index] = (uint32)((sint32)xs[index] >> 12) + 80u * (uint32)((sint32)zs[index] >> 12);
-        value = select_terrain_band(first_terrain_band(cells[index]), 0u - average)->walls;
-        if (index == 1u && (value == 0xFFFFu || cells[1] == cells[0]))
-            return 0u;
-        if (index == 2u && (value == 0xFFFFu || cells[2] == cells[0] || cells[2] == cells[1]))
-            return 0u;
-        if (index == 3u && value == 0xFFFFu)
-            return 0u;
-        if (value == 0xFFFFu)
+        cells[idx] = ((sint32)xs[idx] >> 12) + 80 * ((sint32)zs[idx] >> 12);
+        wall_list = select_terrain_band(first_terrain_band(cells[idx]), 0 - avg)->walls;
+        if (idx == 1 && (wall_list == 0xFFFF || cells[1] == cells[0]) || idx == 2 && (wall_list == 0xFFFF || cells[2] == cells[0] || cells[2] == cells[1]) || idx == 3 && wall_list == 0xFFFF)
+            return 0;
+        if (wall_list == 0xFFFF)
             continue;
-        if (clip_against_walls(start, end, average, value, xs[index] & 0xFFFFF000u, zs[index] & 0xFFFFF000u))
-            return 1u;
+        if (clip_against_walls(start, end, avg, wall_list, xs[idx] & 0xFFFFF000, zs[idx] & 0xFFFFF000))
+            return 1;
     }
-    return 0u;
+    return 0;
 }
 
-
-uint32 segment_clear_path(uint32 *start, uint32 *end, uint16 update)
+uint32 seg_clear_path(WORLD_VECTOR *start, WORLD_VECTOR *end, uint16 update)
 {
-    FUNCTION_MARKER(0x8002EAE4u, "1.EXE");
-    sint32 dx = (sint32)(end[0] - start[0]);
-    sint32 dy = (sint32)(end[1] - start[1]);
-    sint32 dz = (sint32)(end[2] - start[2]);
+    FUNCTION_MARKER(0x8002EAE4, "1.EXE");
+    sint32 dx = end->ux - start->ux;
+    uint32 dy = end->uy - start->uy;
+    sint32 dz = end->uz - start->uz;
     if (!dx && !dz)
         return 0;
-    sint32 ax = dx < 0 ? (sint32)(0u - (uint32)dx) : dx;
-    sint32 az = dz < 0 ? (sint32)(0u - (uint32)dz) : dz;
+    sint32 ax = dx < 0 ? (sint32)(0u - dx) : dx;
+    sint32 az = dz < 0 ? (sint32)(0u - dz) : dz;
     uint32 axis = az < ax ? 0 : 2;
     sint32 extent = axis ? az : ax;
     if (!extent)
         return 0;
-    sint32 sx = axis ? (sint32)((uint32)dx << 11) / extent : (dx < 0 ? -2048 : 2048);
-    sint32 sy = (sint32)((uint32)dy << 11) / extent;
-    sint32 sz = axis ? (dz < 0 ? -2048 : 2048) : (sint32)((uint32)dz << 11) / extent;
-    uint32 point[3] = {start[0], start[1], start[2]}, next[3];
+    uint32 sx = axis ? (sint32)((uint32)dx << 11) / extent : (dx < 0 ? -2048 : 2048);
+    uint32 sy = (sint32)(dy << 11) / extent;
+    uint32 sz = axis ? (dz < 0 ? -2048 : 2048) : (sint32)((uint32)dz << 11) / extent;
+    WORLD_VECTOR point = *start;
+    WORLD_VECTOR next;
     for (;;)
     {
-        sint32 delta = (sint32)(point[axis] - end[axis]);
+        sint32 delta = point.axis[axis] - end->axis[axis];
         if (delta < 0)
-            delta = (sint32)(0u - (uint32)delta);
+            delta = 0u - delta;
         if (delta < 2049)
         {
-            for (uint32 i = 0; i < 3; ++i)
-            {
-                next[i] = end[i];
-            }
-            if (!(uint16)clip_segment_to_map(point, next))
+            next = *end;
+            if (!(uint16)clip_seg_to_map(&point, &next))
                 return 1;
             break;
         }
-        next[0] = point[0] + (uint32)sx;
-        next[1] = point[1] + (uint32)sy;
-        next[2] = point[2] + (uint32)sz;
-        if ((uint16)clip_segment_to_map(point, next))
+        next.ux = point.ux + sx;
+        next.uy = point.uy + sy;
+        next.uz = point.uz + sz;
+        if ((uint16)clip_seg_to_map(&point, &next))
             break;
-        for (uint32 i = 0; i < 3; ++i)
-        {
-            point[i] = next[i];
-        }
+        point = next;
     }
     if (update)
     {
         for (uint32 i = 0; i < 3; ++i)
         {
-            start[i] = point[i];
-            end[i] = next[i];
+            start->axis[i] = point.axis[i];
+            end->axis[i] = next.axis[i];
         }
     }
     return 0;

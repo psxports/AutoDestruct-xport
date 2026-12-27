@@ -1,5 +1,5 @@
-#ifndef AD_PLACEMENT_EFFECT_H
-#define AD_PLACEMENT_EFFECT_H
+#ifndef PLACEMENT_EFFECT_H
+#define PLACEMENT_EFFECT_H
 
 #include "xport.h"
 

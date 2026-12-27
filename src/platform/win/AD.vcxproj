@@ -9,6 +9,14 @@
       <Configuration>Release</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
@@ -17,13 +25,13 @@
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v143</PlatformToolset>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v143</PlatformToolset>
@@ -31,114 +39,45 @@
     <WholeProgramOptimization>true</WholeProgramOptimization>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="..\..\..\..\xport\src\platform\win\net.props" />
   <ImportGroup Label="ExtensionSettings">
     <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" />
   </ImportGroup>
   <PropertyGroup>
-    <OutDir>$(ProjectDir)..\..\..\bin\</OutDir>
-    <IntDir>$(ProjectDir)..\..\..\_build\x86\$(Configuration)\</IntDir>
-    <TargetName>AD</TargetName>
-    <LocalDebuggerWorkingDirectory>$(OutDir)</LocalDebuggerWorkingDirectory>
-    <LocalDebuggerCommand>$(TargetPath)</LocalDebuggerCommand>
-    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
-    <LinkIncremental>false</LinkIncremental>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-    <TargetName>AD_debug</TargetName>
-  </PropertyGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-    <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
-      <DisableSpecificWarnings>4100;%(DisableSpecificWarnings)</DisableSpecificWarnings>
-      <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>GAPI_OGL;_CRT_SECURE_NO_WARNINGS;WND_TITLE="Auto Destruct";WND_WIDTH=960;WND_HEIGHT=720;FIELD_RATE=50;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\..;$(ProjectDir)..\..\..\..\xport\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <CompileAs>CompileAsC</CompileAs>
-      <Optimization>Disabled</Optimization>
-      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <ProgramDataBaseFileName>$(IntDir)AD-compile.pdb</ProgramDataBaseFileName>
-      <MultiProcessorCompilation>true</MultiProcessorCompilation>
-    </ClCompile>
-    <Link>
-      <SubSystem>Windows</SubSystem>
-      <GenerateDebugInformation>true</GenerateDebugInformation>
-      <ProgramDatabaseFile>$(IntDir)AD.pdb</ProgramDatabaseFile>
-      <ImportLibrary>$(IntDir)AD.lib</ImportLibrary>
-      <AdditionalDependencies>opengl32.lib;user32.lib;gdi32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
-    </Link>
-  </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
-      <DisableSpecificWarnings>4100;%(DisableSpecificWarnings)</DisableSpecificWarnings>
-      <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>GAPI_OGL;_CRT_SECURE_NO_WARNINGS;WND_TITLE="Auto Destruct";WND_WIDTH=960;WND_HEIGHT=720;FIELD_RATE=50;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\..;$(ProjectDir)..\..\..\..\xport\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <CompileAs>CompileAsC</CompileAs>
-      <Optimization>MaxSpeed</Optimization>
-      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
-      <FunctionLevelLinking>true</FunctionLevelLinking>
-      <IntrinsicFunctions>true</IntrinsicFunctions>
-      <MultiProcessorCompilation>true</MultiProcessorCompilation>
-    </ClCompile>
-    <Link>
-      <SubSystem>Windows</SubSystem>
-      <GenerateDebugInformation>true</GenerateDebugInformation>
-      <ProgramDatabaseFile>$(IntDir)AD.pdb</ProgramDatabaseFile>
-      <ImportLibrary>$(IntDir)AD.lib</ImportLibrary>
-      <EnableCOMDATFolding>true</EnableCOMDATFolding>
-      <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>opengl32.lib;user32.lib;gdi32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
-    </Link>
-  </ItemDefinitionGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\game_main.c" />
-    <ClCompile Include="..\..\native_data_cd.c" />
-    <ClCompile Include="..\..\..\..\xport\src\xport_fmv.c" />
-    <ClCompile Include="..\..\..\..\xport\src\psx_stream.c" />
-    <ClCompile Include="..\..\render_frontier.c" />
-    <ClCompile Include="..\..\..\..\xport\src\psx.c" />
-    <ClCompile Include="..\..\..\..\xport\src\psx_gpu.c" />
-    <ClCompile Include="..\..\..\..\xport\src\psx_spu.c" />
-    <ClCompile Include="..\..\..\..\xport\src\xport_trace.c" />
-    <ClCompile Include="..\..\..\..\xport\src\platform\win\main.c">
-      <PreprocessorDefinitions>SHORT_NAME="AD";%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <ObjectFileName>$(IntDir)xport_main.obj</ObjectFileName>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="..\..\..\..\xport\src\xport.h" />
-    <ClInclude Include="..\..\..\..\xport\src\psx.h" />
-    <ClInclude Include="..\..\..\..\xport\src\psx_gpu.h" />
-    <ClInclude Include="..\..\..\..\xport\src\psx_spu.h" />
-  </ItemGroup>
-  <PropertyGroup Label="XportTemplateSync">
     <UseXcrt Condition="'$(UseXcrt)'==''">true</UseXcrt>
-    <XcrtEnabled>false</XcrtEnabled>
-    <XcrtEnabled Condition="'$(Configuration)|$(Platform)'=='Release|Win32' and '$(UseXcrt)'=='true' and '$(LockstepDebug)'!='true'">true</XcrtEnabled>
+    <XcrtEnabled Condition="'$(Configuration)'=='Release' and '$(UseXcrt)'=='true' and '$(USE_NET)'!='1' and '$(LockstepDebug)'!='true'">true</XcrtEnabled>
+  </PropertyGroup>
+  <PropertyGroup>
+    <NativeArch Condition="'$(Platform)'=='Win32'">x86</NativeArch>
+    <NativeArch Condition="'$(Platform)'=='x64'">x64</NativeArch>
     <OutDir>$(ProjectDir)..\..\..\bin\</OutDir>
-    <IntDir>$(ProjectDir)..\..\..\_build\x86\$(Configuration)\</IntDir>
-    <LinkIncremental>false</LinkIncremental>
+    <IntDir>$(ProjectDir)..\..\..\_build\$(NativeArch)\$(Configuration)\</IntDir>
     <LocalDebuggerWorkingDirectory>$(OutDir)</LocalDebuggerWorkingDirectory>
     <LocalDebuggerCommand>$(TargetPath)</LocalDebuggerCommand>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+    <LinkIncremental>false</LinkIncremental>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="XportTemplateSync">
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
     <TargetName>AD_debug</TargetName>
   </PropertyGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="XportTemplateSync">
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <TargetName>AD</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <TreatWarningAsError>true</TreatWarningAsError>
+      <DisableSpecificWarnings>4100;4244;4554;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>GAPI_OGL;_DEBUG;XPORT_ENABLE_AUDIT;XPORT_MEMORY_DIAGNOSTICS;_CRT_SECURE_NO_WARNINGS;FULL_NAME="Auto Destruct";WND_TITLE="Auto Destruct";WND_WIDTH=960;WND_HEIGHT=720;FIELD_RATE=50;XPORT_NATIVE_GPU_CD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..;$(ProjectDir)..\..\..\..\xport\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <CompileAs>CompileAsC</CompileAs>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
       <Optimization>Disabled</Optimization>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <ProgramDataBaseFileName>$(IntDir)AD-compile.pdb</ProgramDataBaseFileName>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
-      <DisableSpecificWarnings>4100;4244;4554;%(DisableSpecificWarnings)</DisableSpecificWarnings>
-      <PreprocessorDefinitions>FULL_NAME="Auto Destruct";GAPI_OGL;_DEBUG;XPORT_ENABLE_AUDIT;XPORT_MEMORY_DIAGNOSTICS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -148,16 +87,16 @@
       <AdditionalDependencies>opengl32.lib;user32.lib;gdi32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="XportTemplateSync">
-    <TargetName>AD</TargetName>
-    <GenerateManifest>false</GenerateManifest>
-    <WholeProgramOptimization>true</WholeProgramOptimization>
-  </PropertyGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="XportTemplateSync">
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <TreatWarningAsError>true</TreatWarningAsError>
+      <DisableSpecificWarnings>4100;4244;4554;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>GAPI_OGL;NDEBUG;_CRT_SECURE_NO_WARNINGS;FULL_NAME="Auto Destruct";WND_TITLE="Auto Destruct";WND_WIDTH=960;WND_HEIGHT=720;FIELD_RATE=50;XPORT_NATIVE_GPU_CD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..;$(ProjectDir)..\..\..\..\xport\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <CompileAs>CompileAsC</CompileAs>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
       <Optimization>MinSpace</Optimization>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -169,10 +108,6 @@
       <OmitFramePointers>true</OmitFramePointers>
       <RuntimeTypeInfo>false</RuntimeTypeInfo>
       <ControlFlowGuard>false</ControlFlowGuard>
-      <DisableSpecificWarnings>4100;4244;4554;%(DisableSpecificWarnings)</DisableSpecificWarnings>
-      <PreprocessorDefinitions>FULL_NAME="Auto Destruct";GAPI_OGL;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <DebugInformationFormat>None</DebugInformationFormat>
-      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -180,20 +115,155 @@
       <ImportLibrary>$(IntDir)AD.lib</ImportLibrary>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>opengl32.lib;user32.lib;gdi32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <RandomizedBaseAddress>false</RandomizedBaseAddress>
       <FixedBaseAddress>true</FixedBaseAddress>
-      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+      <ImageHasSafeExceptionHandlers Condition="'$(Platform)'=='Win32'">false</ImageHasSafeExceptionHandlers>
       <GenerateManifest>false</GenerateManifest>
       <DataExecutionPrevention>true</DataExecutionPrevention>
-      <AdditionalDependencies>opengl32.lib;user32.lib;gdi32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32' and '$(LockstepDebug)'!='true'" Label="XportTemplateSync">
+  <ItemGroup>
+    <ClCompile Include="..\..\actor_animation.c" />
+    <ClCompile Include="..\..\actor_contacts.c" />
+    <ClCompile Include="..\..\actor_faces.c" />
+    <ClCompile Include="..\..\actor_steering.c" />
+    <ClCompile Include="..\..\ambient_spawn.c" />
+    <ClCompile Include="..\..\analog_calibration.c" />
+    <ClCompile Include="..\..\billboards.c" />
+    <ClCompile Include="..\..\button_repeat.c" />
+    <ClCompile Include="..\..\camera_follow.c" />
+    <ClCompile Include="..\..\camera_modes.c" />
+    <ClCompile Include="..\..\camera_view.c" />
+    <ClCompile Include="..\..\collision_shapes.c" />
+    <ClCompile Include="..\..\controller.c" />
+    <ClCompile Include="..\..\credit_audio.c" />
+    <ClCompile Include="..\..\credits.c" />
+    <ClCompile Include="..\..\data_cd.c" />
+    <ClCompile Include="..\..\debug_memory.c" />
+    <ClCompile Include="..\..\drive_loop.c" />
+    <ClCompile Include="..\..\drive_scene.c" />
+    <ClCompile Include="..\..\frame_events.c" />
+    <ClCompile Include="..\..\front_end.c" />
+    <ClCompile Include="..\..\game_data.c" />
+    <ClCompile Include="..\..\game_display.c" />
+    <ClCompile Include="..\..\game_main.c" />
+    <ClCompile Include="..\..\game_random.c" />
+    <ClCompile Include="..\..\game_save.c" />
+    <ClCompile Include="..\..\game_text.c" />
+    <ClCompile Include="..\..\game_time.c" />
+    <ClCompile Include="..\..\game_trig.c" />
+    <ClCompile Include="..\..\ground_effects.c" />
+    <ClCompile Include="..\..\guidance.c" />
+    <ClCompile Include="..\..\hud.c" />
+    <ClCompile Include="..\..\impact_sound.c" />
+    <ClCompile Include="..\..\laser_beams.c" />
+    <ClCompile Include="..\..\level_load.c" />
+    <ClCompile Include="..\..\map_effect_particles.c" />
+    <ClCompile Include="..\..\map_effect_physics.c" />
+    <ClCompile Include="..\..\map_effect_records.c" />
+    <ClCompile Include="..\..\map_emitters.c" />
+    <ClCompile Include="..\..\map_faces.c" />
+    <ClCompile Include="..\..\map_interactive_effects.c" />
+    <ClCompile Include="..\..\map_markers.c" />
+    <ClCompile Include="..\..\map_objects.c" />
+    <ClCompile Include="..\..\map_window.c" />
+    <ClCompile Include="..\..\menu.c" />
+    <ClCompile Include="..\..\menu_unlocks.c" />
+    <ClCompile Include="..\..\message_view.c" />
+    <ClCompile Include="..\..\missiles.c" />
+    <ClCompile Include="..\..\mission.c" />
+    <ClCompile Include="..\..\mission_messages.c" />
+    <ClCompile Include="..\..\mission_pickups.c" />
+    <ClCompile Include="..\..\mission_targets.c" />
+    <ClCompile Include="..\..\mission_triggers.c" />
+    <ClCompile Include="..\..\mission_vehicles.c" />
+    <ClCompile Include="..\..\mission_walkers.c" />
+    <ClCompile Include="..\..\model_faces.c" />
+    <ClCompile Include="..\..\model_render.c" />
+    <ClCompile Include="..\..\model_subdivision.c" />
+    <ClCompile Include="..\..\motion_angles.c" />
+    <ClCompile Include="..\..\object_heap.c" />
+    <ClCompile Include="..\..\pickup_contacts.c" />
+    <ClCompile Include="..\..\placement_effect.c" />
+    <ClCompile Include="..\..\player_destruction.c" />
+    <ClCompile Include="..\..\player_drive.c" />
+    <ClCompile Include="..\..\player_frame.c" />
+    <ClCompile Include="..\..\player_state.c" />
+    <ClCompile Include="..\..\player_vehicle.c" />
+    <ClCompile Include="..\..\progress_code.c" />
+    <ClCompile Include="..\..\projectile_bounces.c" />
+    <ClCompile Include="..\..\projectile_hits.c" />
+    <ClCompile Include="..\..\projectile_motion.c" />
+    <ClCompile Include="..\..\projectiles.c" />
+    <ClCompile Include="..\..\proximity_contacts.c" />
+    <ClCompile Include="..\..\radio.c" />
+    <ClCompile Include="..\..\reticles.c" />
+    <ClCompile Include="..\..\road_network.c" />
+    <ClCompile Include="..\..\scene_actors.c" />
+    <ClCompile Include="..\..\scene_lighting.c" />
+    <ClCompile Include="..\..\scene_memory.c" />
+    <ClCompile Include="..\..\scene_models.c" />
+    <ClCompile Include="..\..\scene_render.c" />
+    <ClCompile Include="..\..\screen_sprites.c" />
+    <ClCompile Include="..\..\segment_collision.c" />
+    <ClCompile Include="..\..\sinking.c" />
+    <ClCompile Include="..\..\sound_bank.c" />
+    <ClCompile Include="..\..\sound_voices.c" />
+    <ClCompile Include="..\..\split_faces.c" />
+    <ClCompile Include="..\..\sprite_effects.c" />
+    <ClCompile Include="..\..\sun.c" />
+    <ClCompile Include="..\..\suspension.c" />
+    <ClCompile Include="..\..\target_indicator.c" />
+    <ClCompile Include="..\..\time_trial.c" />
+    <ClCompile Include="..\..\traffic.c" />
+    <ClCompile Include="..\..\trailer.c" />
+    <ClCompile Include="..\..\vehicle_activation.c" />
+    <ClCompile Include="..\..\vehicle_ai.c" />
+    <ClCompile Include="..\..\vehicle_collision.c" />
+    <ClCompile Include="..\..\vehicle_motion.c" />
+    <ClCompile Include="..\..\vehicle_pairs.c" />
+    <ClCompile Include="..\..\vehicle_routes.c" />
+    <ClCompile Include="..\..\vehicle_slide.c" />
+    <ClCompile Include="..\..\vehicle_transfer.c" />
+    <ClCompile Include="..\..\weapons.c" />
+    <ClCompile Include="..\..\wreck_contacts.c" />
+    <ClCompile Include="..\..\wreck_motion.c" />
+    <ClCompile Include="..\..\wreck_update.c" />
+    <ClCompile Include="..\..\xa_playback.c" />
+    <ClCompile Include="..\..\..\..\xport\src\psx.c" />
+    <ClCompile Include="..\..\..\..\xport\src\psx_gpu.c" />
+    <ClCompile Include="..\..\..\..\xport\src\vid_ogl.c" />
+    <ClCompile Include="..\..\..\..\xport\src\psx_spu.c" />
+    <ClCompile Include="..\..\..\..\xport\src\psx_xa.c" />
+    <ClCompile Include="..\..\..\..\xport\src\xport_trace.c" />
+    <ClCompile Include="..\..\..\..\xport\src\platform\win\main.c">
+      <PreprocessorDefinitions>SHORT_NAME="AD";%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)xport_main.obj</ObjectFileName>
+    </ClCompile>
+  </ItemGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release' and '$(LockstepDebug)'!='true'">
     <ClCompile>
       <PreprocessorDefinitions>XPORT_DISABLE_FUNCTION_MARKERS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(XcrtEnabled)'=='true'" Label="XportTemplateSync">
+  <ItemGroup>
+    <ResourceCompile Include="icon.rc">
+      <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Image Include="icon.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\..\..\xport\src\xport.h" />
+    <ClInclude Include="..\..\..\..\xport\src\psx.h" />
+    <ClInclude Include="..\..\..\..\xport\src\xport_trace.h" />
+    <ClInclude Include="..\..\..\..\xport\src\psx_gpu.h" />
+    <ClInclude Include="..\..\..\..\xport\src\psx_spu.h" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <GenerateManifest>false</GenerateManifest>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(XcrtEnabled)'=='true'">
     <ClCompile>
       <PreprocessorDefinitions>GAPI_OGL;XPORT_XCRT;_NO_CRT_STDIO_INLINE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <OmitDefaultLibName>true</OmitDefaultLibName>
@@ -202,25 +272,22 @@
       <AdditionalOptions>/MERGE:.rdata=.text %(AdditionalOptions)</AdditionalOptions>
       <IgnoreAllDefaultLibraries>true</IgnoreAllDefaultLibraries>
       <EntryPointSymbol>WinMainCRTStartup</EntryPointSymbol>
-      <AdditionalDependencies>kernel32.lib;opengl32.lib;user32.lib;gdi32.lib;winmm.lib;shlwapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>kernel32.lib;opengl32.lib;user32.lib;gdi32.lib;winmm.lib;shlwapi.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
-  <ItemGroup Label="XportTemplateSync">
-    <ResourceCompile Include="icon.rc">
-      <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ResourceCompile>
-    <Image Include="icon.ico" />
+  <ItemGroup>
     <ClCompile Include="..\..\..\..\xport\src\platform\win\xcrt.c">
       <ExcludedFromBuild Condition="'$(XcrtEnabled)'!='true'">true</ExcludedFromBuild>
-      <CompileAs>CompileAsC</CompileAs>
       <WholeProgramOptimization>false</WholeProgramOptimization>
       <IntrinsicFunctions>false</IntrinsicFunctions>
-      <ForcedIncludeFiles />
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <MASM Include="..\..\..\..\xport\src\platform\win\xcrt_x86.asm">
-      <ExcludedFromBuild Condition="'$(XcrtEnabled)'!='true'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(XcrtEnabled)'!='true' or '$(Platform)'!='Win32'">true</ExcludedFromBuild>
+    </MASM>
+    <MASM Include="..\..\..\..\xport\src\platform\win\xcrt_x64.asm">
+      <ExcludedFromBuild Condition="'$(XcrtEnabled)'!='true' or '$(Platform)'!='x64'">true</ExcludedFromBuild>
     </MASM>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
@@ -228,290 +295,19 @@
     <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />
   </ImportGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\game_batch1.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\game_batch2.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\game_batch3.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\game_batch4.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\game_batch5.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\draft_adapters.c" />
-    <ClCompile Include="..\..\draft_group_0.c" />
-    <ClCompile Include="..\..\draft_group_0_round1.c" />
-    <ClCompile Include="..\..\draft_group_0_round2.c" />
-    <ClCompile Include="..\..\draft_group_0_round3.c" />
-    <ClCompile Include="..\..\draft_group_0_tail.c" />
-    <ClCompile Include="..\..\draft_group_1.c" />
-    <ClCompile Include="..\..\draft_group_1_round1.c" />
-    <ClCompile Include="..\..\draft_group_1_round2.c" />
-    <ClCompile Include="..\..\draft_group_1_round3.c" />
-    <ClCompile Include="..\..\draft_group_2.c" />
-    <ClCompile Include="..\..\draft_group_2_render.c" />
-    <ClCompile Include="..\..\draft_group_2_round1.c" />
-    <ClCompile Include="..\..\draft_group_2_round1_render.c" />
-    <ClCompile Include="..\..\draft_group_2_round2.c" />
-    <ClCompile Include="..\..\draft_group_2_round2_render.c" />
-    <ClCompile Include="..\..\draft_group_2_round3.c" />
-    <ClCompile Include="..\..\draft_root_0.c" />
-    <ClCompile Include="..\..\draft_root_1.c" />
-    <ClCompile Include="..\..\draft_root_10.c" />
-    <ClCompile Include="..\..\draft_root_11.c" />
-    <ClCompile Include="..\..\draft_root_12.c" />
-    <ClCompile Include="..\..\draft_root_13.c" />
-    <ClCompile Include="..\..\draft_root_14.c" />
-    <ClCompile Include="..\..\draft_root_15.c" />
-    <ClCompile Include="..\..\draft_root_16.c" />
-    <ClCompile Include="..\..\draft_root_17.c" />
-    <ClCompile Include="..\..\draft_root_18.c" />
-    <ClCompile Include="..\..\draft_root_19.c" />
-    <ClCompile Include="..\..\draft_root_2.c" />
-    <ClCompile Include="..\..\draft_root_3.c" />
-    <ClCompile Include="..\..\draft_root_4.c" />
-    <ClCompile Include="..\..\draft_root_5.c" />
-    <ClCompile Include="..\..\draft_root_6.c" />
-    <ClCompile Include="..\..\draft_root_7.c" />
-    <ClCompile Include="..\..\draft_root_8.c" />
-    <ClCompile Include="..\..\draft_root_9.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_missing_1.c" />
-    <ClCompile Include="..\..\native_missing_2.c" />
-    <ClCompile Include="..\..\native_sdk_bindings.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_call_dispatch.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_call_dispatch_0.c" />
-    <ClCompile Include="..\..\native_call_dispatch_1.c" />
-    <ClCompile Include="..\..\native_call_dispatch_2.c" />
-    <ClCompile Include="..\..\native_call_dispatch_3.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_mdec.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_disabled_services.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\game_time.c" />
-    <ClCompile Include="..\..\game_display.c" />
-    <ClCompile Include="..\..\scene_memory.c" />
-    <ClCompile Include="..\..\game_random.c" />
-    <ClCompile Include="..\..\ambient_spawn.c" />
-    <ClCompile Include="..\..\map_objects.c" />
-    <ClCompile Include="..\..\map_window.c" />
-    <ClCompile Include="..\..\placement_effect.c" />
-    <ClCompile Include="..\..\object_heap.c" />
-    <ClCompile Include="..\..\segment_collision.c" />
-    <ClCompile Include="..\..\road_network.c" />
-    <ClCompile Include="..\..\scene_actors.c" />
-    <ClCompile Include="..\..\scene_models.c" />
-    <ClCompile Include="..\..\model_render.c" />
-    <ClCompile Include="..\..\camera_view.c" />
-    <ClCompile Include="..\..\scene_lighting.c" />
-    <ClCompile Include="..\..\collision_shapes.c" />
-    <ClCompile Include="..\..\sprite_effects.c" />
-    <ClCompile Include="..\..\sound_bank.c" />
-    <ClCompile Include="..\..\sound_voices.c" />
-    <ClCompile Include="..\..\actor_animation.c" />
-    <ClCompile Include="..\..\sinking.c" />
-    <ClCompile Include="..\..\actor_contacts.c" />
-    <ClCompile Include="..\..\ground_effects.c" />
-    <ClCompile Include="..\..\weapons.c" />
-    <ClCompile Include="..\..\projectiles.c" />
-    <ClCompile Include="..\..\guidance.c" />
-    <ClCompile Include="..\..\reticles.c" />
-    <ClCompile Include="..\..\mission.c" />
-    <ClCompile Include="..\..\mission_messages.c" />
-    <ClCompile Include="..\..\mission_targets.c" />
-    <ClCompile Include="..\..\mission_triggers.c" />
-    <ClCompile Include="..\..\mission_pickups.c" />
-    <ClCompile Include="..\..\player_state.c" />
-    <ClCompile Include="..\..\game_trig.c" />
-    <ClCompile Include="..\..\native_input.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_spu_binding.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_spu_common.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_spu_reverb.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_bios_callbacks.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_terrain_1ABB0.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_effects.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_effect_60404.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_collision_helpers.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_collision_effects.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_collision_effect_helpers.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_3F814.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_collision_particles.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_impact_effects.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_3DB40.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_2E190.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_impact_dependencies.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_40478.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_impact_trails.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_3F5CC.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\..\..\xport\src\psx_xa.c" />
-  </ItemGroup>
-  <ItemGroup>
     <ClCompile Include="..\..\..\..\xport\src\psx_mdec.c" />
     <ClCompile Include="..\..\..\..\xport\src\psx_press.c" />
     <ClCompile Include="..\..\..\..\xport\src\psx_vlc.c" />
+    <ClCompile Include="..\..\..\..\xport\src\psx_stream.c" />
+    <ClCompile Include="..\..\..\..\xport\src\xport_fmv.c" />
   </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\..\..\xport\src\vid_ogl.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_destruction_effect.c" />
-    <ClCompile Include="..\..\native_player_destruction.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_camera_modes.c" />
-    <ClCompile Include="..\..\native_menu_frontier.c" />
-    <ClCompile Include="..\..\native_reverb_bindings.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_camera_follow.c" />
-    <ClCompile Include="..\..\native_menu_music.c" />
-    <ClCompile Include="..\..\native_object_motion_modes.c" />
-    <ClCompile Include="..\..\native_frontier_scalars.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_motion_update.c" />
-    <ClCompile Include="..\..\native_object_state_transfer.c" />
-    <ClCompile Include="..\..\native_frontier_effects.c" />
-    <ClCompile Include="..\..\native_text_frontier.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_motion_angles.c" />
-    <ClCompile Include="..\..\native_motion_contacts.c" />
-    <ClCompile Include="..\..\native_effect_callbacks.c" />
-    <ClCompile Include="..\..\native_frontier_actions.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_hud_frontier.c" />
-    <ClCompile Include="..\..\native_object_frontier.c" />
-    <ClCompile Include="..\..\native_remaining_wrappers.c" />
-    <ClCompile Include="..\..\native_final_frontier.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_terrain_query.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_stored_callbacks.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_attachment_motion.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_actor_steering.c" />
-    <ClCompile Include="..\..\native_actor_state.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_object_table_methods.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_projectile_volleys.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_projectile_motion.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_projectile_bounces.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_world_weapon_effects.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_map_effect_entries.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_map_effect_particles.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_map_effect_records.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_map_effect_physics.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_map_emitters.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_map_interactive_effects.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_menu_settings.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_proximity_callback.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_actor_remaining_motion.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_stream_object_entries.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_remaining_game_entries.c" />
-    <ClCompile Include="..\..\native_bootstrap.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_input_remaining.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_analog_calibration.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_menu_calibration.c" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\native_debug_memory.c" />
-  </ItemGroup>
+  <Target Name="XportSelectNativeArch" BeforeTargets="PrepareForBuild">
+    <ReadLinesFromFile File="$(ProjectDir)..\..\..\_build\native-$(Configuration).arch" Condition="Exists('$(ProjectDir)..\..\..\_build\native-$(Configuration).arch')">
+      <Output TaskParameter="Lines" PropertyName="PreviousNativeArch" />
+    </ReadLinesFromFile>
+    <Delete Files="$(TargetPath)" Condition="'$(PreviousNativeArch)'!='$(NativeArch)' And Exists('$(TargetPath)')" />
+  </Target>
+  <Target Name="XportRecordNativeArch" AfterTargets="Link">
+    <WriteLinesToFile File="$(ProjectDir)..\..\..\_build\native-$(Configuration).arch" Lines="$(NativeArch)" Overwrite="true" />
+  </Target>
 </Project>

@@ -1,10 +1,10 @@
-#ifndef AD_SEGMENT_COLLISION_H
-#define AD_SEGMENT_COLLISION_H
+#ifndef SEGMENT_COLLISION_H
+#define SEGMENT_COLLISION_H
 
 #include "camera_view.h"
 
-uint32 clip_segment_to_map(uint32 *start, uint32 *end);
-uint32 segment_clear_path(uint32 *start, uint32 *end, uint16 update);
-uint32 clip_segment_to_quad(uint32 *start, uint32 *end, const SHORT_POINT *corners);
+uint32 clip_seg_to_map(WORLD_VECTOR *start, WORLD_VECTOR *end);
+uint32 seg_clear_path(WORLD_VECTOR *start, WORLD_VECTOR *end, uint16 update);
+uint32 clip_seg_to_quad(WORLD_VECTOR *start, WORLD_VECTOR *end, const SHORT_POINT *corners);
 
 #endif

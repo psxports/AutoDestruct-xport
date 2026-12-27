@@ -1,9 +1,9 @@
-#ifndef AD_SCENE_LIGHTING_H
-#define AD_SCENE_LIGHTING_H
+#ifndef SCENE_LIGHTING_H
+#define SCENE_LIGHTING_H
 
 #include "camera_view.h"
 
-extern GAME_ROTATION light_directions;
+extern GAME_ROTATION light_dirs;
 
 uint32 initialize_lighting(uint32 force_default);
 void prepare_scene_view(void);

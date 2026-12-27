@@ -1,7 +1,0 @@
-#include "sound_voices.h"
-#include "scene_models.h"
-#include "scene_actors.h"
-#include "game_random.h"
-#include "game_time.h"
-#include "draft_signatures.h"
-#include "draft_adapters.h"

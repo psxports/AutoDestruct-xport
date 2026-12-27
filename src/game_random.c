@@ -12,6 +12,6 @@ void seed_game_random(uint32 seed)
 uint32 game_random(void)
 {
     FUNCTION_MARKER(0x80069A50, "1.EXE");
-    random_state = random_state * 5u + 1u;
+    random_state = random_state * 5 + 1;
     return random_state;
 }

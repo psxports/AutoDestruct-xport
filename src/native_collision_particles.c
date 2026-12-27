@@ -1,5 +1,0 @@
-#include "scene_actors.h"
-#include "object_heap.h"
-#include "game_time.h"
-#include "game_trig.h"
-#include "native_call_dispatch.h"

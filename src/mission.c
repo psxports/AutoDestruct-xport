@@ -1,37 +1,34 @@
+#include <stdlib.h>
+#include <stddef.h>
+#include <string.h>
+
+#include "time_trial.h"
 #include "player_state.h"
 #include "map_objects.h"
 #include "psx.h"
 #include "mission.h"
-#include "native_call_dispatch.h"
-#include <stddef.h>
-#include <string.h>
 
 _Static_assert(sizeof(MISSION_HEADER) == 144 && offsetof(MISSION_HEADER, timed) == 102, "mission header");
 
 MISSION_HEADER mission_data = {.lane_sign = 1};
 sint16 mission_result, mission_gates[4];
-uint32 player_credits, mission_credits, saved_credits;
+uint32 player_credits, mission_credits;
 
-void load_mission_header(const void *source)
+void load_mission_header(const void *src)
 {
-    memcpy(&mission_data, source, sizeof mission_data);
-    if (mission_data.version != 192 || mission_data.max_id < 0 || mission_data.record_count < 0 ||
-        mission_data.record_count > mission_data.max_id + 2)
+    memcpy(&mission_data, src, sizeof mission_data);
+    if (mission_data.version != 192 || mission_data.max_id < 0 || mission_data.rec_count < 0 || mission_data.rec_count > mission_data.max_id + 2)
         abort();
 }
 
 void check_mission_result(uint32 side)
 {
-    FUNCTION_MARKER(0x80044F8Cu, "1.EXE");
+    FUNCTION_MARKER(0x80044F8C, "1.EXE");
     if (mission_result)
         return;
     if (side > 1)
         abort();
-    if (mission_gates[side] > 0 &&
-        (mission_data.timed[1][side] > 0 || mission_data.timed[0][side] > 0 ||
-         mission_data.objects[1][side] > 0 || mission_data.objects[0][side] > 0 ||
-         mission_data.vehicles[1][side] > 0 || mission_data.vehicles[0][side] > 0 ||
-         mission_data.volumes[1][side] > 0 || mission_data.volumes[0][side] > 0))
+    if (mission_gates[side] > 0 && (mission_data.timed[1][side] > 0 || mission_data.timed[0][side] > 0 || mission_data.objects[1][side] > 0 || mission_data.objects[0][side] > 0 || mission_data.vehicles[1][side] > 0 || mission_data.vehicles[0][side] > 0 || mission_data.volumes[1][side] > 0 || mission_data.volumes[0][side] > 0))
         return;
     if (side)
     {
@@ -39,15 +36,15 @@ void check_mission_result(uint32 side)
         return;
     }
     mission_result = 1;
-    if (r_u32(0x800A9760u))
+    if (time_trial.active)
     {
-        sub_800329EC();
-        sub_80032B4C();
-        if (!r_u32(0x800A985Cu))
+        capture_trial_time();
+        compare_trial_time();
+        if (!time_trial.new_rec)
             mission_result = 2;
     }
-    player_credits += (uint32)mission_data.bonus;
-    capture_player_record();
+    player_credits += mission_data.bonus;
+    capture_player_rec();
 }
 
 typedef struct
@@ -87,7 +84,7 @@ void clear_mission_registry(void)
 
 void create_mission_registry(uint32 count, int with_tags)
 {
-    if (!count || count > 32769u)
+    if (!count || count > 32769)
         abort();
     clear_mission_registry();
     registry = (MISSION_REGISTRY *)allocate_object_block(count * 4, sizeof(*registry) + count * sizeof(MISSION_SLOT));
@@ -117,12 +114,12 @@ void bind_mission_actor(sint32 id, ACTOR *actor)
     slot->actor = actor;
 }
 
-void replace_mission_actor(ACTOR *source, ACTOR *destination)
+void replace_mission_actor(ACTOR *src, ACTOR *dst)
 {
-    for (sint32 i = 0; i < mission_data.record_count; ++i)
+    for (sint32 i = 0; i < mission_data.rec_count; ++i)
     {
-        if (mission_slot(i)->actor == source)
-            bind_mission_actor(i, destination);
+        if (mission_slot(i)->actor == src)
+            bind_mission_actor(i, dst);
     }
 }
 
@@ -144,11 +141,10 @@ MISSION_MESSAGE *mission_message(sint32 id)
 
 _Static_assert(offsetof(MISSION_MESSAGE, text) == 19, "message payload");
 
-uint32 bind_mission_message(void *record, uint32 available)
+uint32 bind_mission_message(void *rec, uint32 available)
 {
-    MISSION_MESSAGE *message = record;
-    if (available < sizeof(*message) || message->bytes < 20 || (uint32)message->bytes > available ||
-        !memchr(message->text, 0, message->bytes - 19))
+    MISSION_MESSAGE *message = rec;
+    if (available < sizeof(*message) || message->bytes < 20 || (uint32)message->bytes > available || !memchr(message->text, 0, message->bytes - 19))
         abort();
     MISSION_SLOT *slot = mission_slot(message->id);
     if (slot->actor || slot->message || slot->list)
@@ -158,12 +154,12 @@ uint32 bind_mission_message(void *record, uint32 available)
     return message->bytes;
 }
 
-uint32 bind_mission_list(void *record, uint32 available)
+uint32 bind_mission_list(void *rec, uint32 available)
 {
-    MISSION_LIST *list = record;
+    MISSION_LIST *list = rec;
     if (available < sizeof(*list) || list->count < 0)
         abort();
-    uint32 bytes = 4u + 2u * (list->count + (list->count & 1));
+    uint32 bytes = 4 + 2 * (list->count + (list->count & 1));
     if (bytes > available)
         abort();
     MISSION_SLOT *slot = mission_slot(list->id);
@@ -173,29 +169,29 @@ uint32 bind_mission_list(void *record, uint32 available)
     return bytes;
 }
 
-void place_mission_actor(ACTOR *actor, const uint32 *position)
+void place_mission_actor(ACTOR *actor, const WORLD_VECTOR *pos)
 {
-    FUNCTION_MARKER(0x8004F340u, "1.EXE");
-    uint32 *point = actor->draw.position;
-    point[0] = position[0];
-    point[2] = position[2];
-    point[1] = (uint32)(sint16)position[1];
-    point[1] = 0u - terrain_height(point, NULL, NULL, NULL);
+    FUNCTION_MARKER(0x8004F340, "1.EXE");
+    WORLD_VECTOR *point = &actor->draw.pos;
+    point->ux = pos->ux;
+    point->uz = pos->uz;
+    point->uy = ((sint16)pos->uy);
+    point->uy = 0 - terrain_height(point, NULL, NULL, NULL);
 }
 
 void reset_mission_state(void)
 {
-    FUNCTION_MARKER(0x8004F8E4u, "1.EXE");
-    messages.changed = 1u;
-    mission_targets.delay = 1u;
+    FUNCTION_MARKER(0x8004F8E4, "1.EXE");
+    messages.changed = 1;
+    mission_targets.delay = 1;
     reset_messages();
-    mission_targets.primary = 0u;
-    mission_targets.secondary = 0u;
+    mission_targets.primary = 0;
+    mission_targets.secondary = 0;
     mission_seconds = 0;
-    pickups.seconds = 0u;
+    pickups.seconds = 0;
     mission_time_override = 0;
-    pickups.extra = 0u;
+    pickups.extra = 0;
     clear_mission_targets();
-    mission_targets.primary_distance = 0xA0000u;
-    mission_targets.secondary_distance = 0xA0000u;
+    mission_targets.primary_distance = 0xA0000;
+    mission_targets.secondary_distance = 0xA0000;
 }

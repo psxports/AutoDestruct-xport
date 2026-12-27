@@ -1,5 +1,5 @@
-#ifndef AD_SINKING_H
-#define AD_SINKING_H
+#ifndef SINKING_H
+#define SINKING_H
 
 #include "scene_actors.h"
 

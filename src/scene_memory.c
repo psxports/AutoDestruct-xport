@@ -3,21 +3,11 @@
 
 SCENE_MEMORY scene_memory;
 
-static void clear_scene_words(uint32 destination, uint32 limit)
-{
-    FUNCTION_MARKER(0x80069A70, "1.EXE");
-    while (destination < limit)
-    {
-        w_u32(destination, 0u);
-        destination += 4u;
-    }
-}
-
 static void begin_scene_memory(void)
 {
     FUNCTION_MARKER(0x80069A98, "1.EXE");
     if (!scene_memory.next)
-        scene_memory.next = 0x800C15E8u;
+        scene_memory.next = 0x800C15E8;
 }
 
 uint32 reserve_scene_space(uint32 bytes)
@@ -26,33 +16,30 @@ uint32 reserve_scene_space(uint32 bytes)
     begin_scene_memory();
     uint32 base = scene_memory.next;
     uint32 limit = base + bytes;
-    if (limit > 0x80200000u)
+    if (limit > 0x80200000)
         return 0;
-    scene_memory.next = (limit + 3u) & ~3u;
-    clear_scene_words(base, scene_memory.next);
+    scene_memory.next = limit + 3 & ~3;
     return base;
 }
 
-uint32 clear_scene_workspace(uint32 bytes)
+uint32 scene_pos(uint32 bytes)
 {
     FUNCTION_MARKER(0x80069B38, "1.EXE");
     begin_scene_memory();
-    uint32 limit = scene_memory.next + bytes;
-    if (limit > 0x80200000u)
+    if (scene_memory.next + bytes > 0x80200000)
         return 0;
-    clear_scene_words(scene_memory.next, limit);
     return scene_memory.next;
 }
 
-void save_scene_checkpoint(uint32 index)
+void save_scene_checkpoint(uint32 idx)
 {
     FUNCTION_MARKER(0x80069B84, "1.EXE");
     begin_scene_memory();
-    scene_memory.checkpoints[index] = scene_memory.next;
+    scene_memory.checkpoints[idx] = scene_memory.next;
 }
 
-void restore_scene_checkpoint(uint32 index)
+void restore_scene_checkpoint(uint32 idx)
 {
     FUNCTION_MARKER(0x80069BC0, "1.EXE");
-    scene_memory.next = scene_memory.checkpoints[index];
+    scene_memory.next = scene_memory.checkpoints[idx];
 }

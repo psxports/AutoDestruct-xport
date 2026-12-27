@@ -1,5 +1,5 @@
-#ifndef AD_GAME_RANDOM_H
-#define AD_GAME_RANDOM_H
+#ifndef GAME_RANDOM_H
+#define GAME_RANDOM_H
 
 #include "xport.h"
 

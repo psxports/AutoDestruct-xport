@@ -1,26 +1,27 @@
-#include "sound_voices.h"
-#include "game_scene.h"
-#include "sound_bank.h"
-#include "psx.h"
-#include "psx_spu.h"
 #include <stdlib.h>
 #include <string.h>
 
-enum { SOUND_COUNT = 72 };
+#include "game_data.h"
+#include "sound_voices.h"
+#include "sound_bank.h"
+#include "psx.h"
+#include "psx_spu.h"
+
+enum
+{
+    SOUND_COUNT = 72
+};
 
 typedef struct
 {
     const uint8 *samples;
-    uint32 length;
+    uint32 len;
 } SOUND_CLIP;
 
 SOUND_MIX sound_mix = {.reverb_depth = 8191};
 static uint32 sample_addresses[SOUND_COUNT];
-static uint32 allocation_records[SOUND_COUNT + 1][2];
+static uint32 allocation_recs[SOUND_COUNT + 1][2];
 static uint32 failed_uploads;
-
-void sub_80059E20(void);
-uint32 sub_8005A040(GameGeometryCallContext *context);
 
 uint32 sound_sample_address(sint16 sample)
 {
@@ -32,13 +33,13 @@ uint32 sound_sample_address(sint16 sample)
 
 void sound_set_effects_volume(sint16 volume)
 {
-    FUNCTION_MARKER(0x80036E9Cu, "1.EXE");
+    FUNCTION_MARKER(0x80036E9C, "1.EXE");
     sound_mix.effects = volume;
 }
 
 uint32 sound_set_cd_volume(uint32 volume)
 {
-    FUNCTION_MARKER(0x80036EDCu, "1.EXE");
+    FUNCTION_MARKER(0x80036EDC, "1.EXE");
     SpuCommonAttr attrib = {0};
     attrib.mask = 0xC0;
     attrib.cd.volume.left = attrib.cd.volume.right = (sint16)volume;
@@ -48,7 +49,7 @@ uint32 sound_set_cd_volume(uint32 volume)
 
 static void sound_set_music_volume(uint32 volume)
 {
-    FUNCTION_MARKER(0x80036EA8u, "1.EXE");
+    FUNCTION_MARKER(0x80036EA8, "1.EXE");
     sound_mix.music = volume;
     SpuCommonAttr attrib = {0};
     attrib.mask = 0xC0;
@@ -58,24 +59,23 @@ static void sound_set_music_volume(uint32 volume)
 
 static uint32 sound_upload_clip(uint32 idx, const SOUND_CLIP *clip)
 {
-    FUNCTION_MARKER(0x800362B8u, "1.EXE");
-    uint32 allocation = (uint32)SpuMalloc((sint32)clip->length);
+    FUNCTION_MARKER(0x800362B8, "1.EXE");
+    uint32 allocation = SpuMalloc(clip->len);
     if (!allocation)
-        return 0xFFFFFFFFu;
+        return 0xFFFFFFFF;
     sample_addresses[idx] = SpuSetTransferStartAddr(allocation);
-    uint32 length = clip->length > 0x7EFF0u ? 0x7EFF0u : clip->length;
-    spu_write_host(clip->samples, (length + 63u) & ~63u);
+    spu_write_host(clip->samples, (clip->len > 0x7EFF0 ? 0x7EFF0 : clip->len) + 63 & ~63);
     if (spu_transfer_failed())
         abort();
     SpuIsTransferCompleted(1);
-    return clip->length;
+    return clip->len;
 }
 
 static void sound_upload_bank(const SOUND_CLIP *clips)
 {
-    FUNCTION_MARKER(0x80036348u, "1.EXE");
+    FUNCTION_MARKER(0x80036348, "1.EXE");
     SpuInit();
-    SpuInitMalloc(SOUND_COUNT, (char *)allocation_records);
+    SpuInitMalloc(SOUND_COUNT, (char *)allocation_recs);
     SpuCommonAttr attrib = {0};
     attrib.mask = 0x3C3;
     attrib.mvol.left = attrib.mvol.right = 0x3FFF;
@@ -94,8 +94,11 @@ static void sound_upload_bank(const SOUND_CLIP *clips)
 
 static void sound_init_reverb(void)
 {
-    FUNCTION_MARKER(0x800358DCu, "1.EXE");
-    SpuReverbAttr attrib = {31, 4, {0, 0}, 40, 100};
+    FUNCTION_MARKER(0x800358DC, "1.EXE");
+    SpuReverbAttr attrib = {
+        31, 4, {0, 0},
+          40, 100
+    };
     SpuSetReverbModeParam(&attrib);
     SpuSetReverbDepth(&attrib);
     if (SpuReserveReverbWorkArea(1) == 1 && SpuClearReverbWorkArea(attrib.mode) == -1)
@@ -105,10 +108,8 @@ static void sound_init_reverb(void)
 
 static void sound_init(const SOUND_CLIP *clips)
 {
-    FUNCTION_MARKER(0x80035780u, "1.EXE");
+    FUNCTION_MARKER(0x80035780, "1.EXE");
     sound_reset_voices();
-    w_u8(0x800A87EDu, 255u);
-    w_u8(0x800A87ECu, 0u);
     sound_mix.music_active = 1;
     failed_uploads = 0;
     sound_upload_bank(clips);
@@ -117,48 +118,111 @@ static void sound_init(const SOUND_CLIP *clips)
     sound_set_music_volume(sound_mix.music);
 }
 
-void sound_bank_load(GameGeometryCallContext *context)
+void sound_bank_load(void)
 {
-    FUNCTION_MARKER(0x8003C5E4u, "1.EXE");
+    FUNCTION_MARKER(0x8003C5E4, "1.EXE");
     static const char path[] = "\\DATA_1\\DATA2.NSF;1";
-    GameGeometryCallContext loading = *context;
-    size_t bytes, read;
-    if (!xport_cd_file_size_native(path, "DATA", &bytes) || !bytes || bytes > 0x200000u)
-        abort();
+    uint32 bytes = game_file_size(path);
     // reserve the last partial dma block
     uint8 *bank = calloc(bytes + 63, 1);
-    if (!bank)
-        abort();
-    if (!r_u32(0x800A7408u))
-        sub_80059E20();
-    sub_8005A040(&loading);
-    if (!r_u32(0x800A7408u))
-        sub_80059E20();
-    sub_8005A040(&loading);
-    if (!xport_cd_file_read_native(path, "DATA", bank, bytes, &read) || read != bytes)
-    {
-        xport_message_error("Auto Destruct", "Cannot read game data");
-        abort();
-    }
-    w_u32(0x800A7408u, r_u32(0x800A7408u) + r_u32(0x800A740Cu));
-    w_u32(0x800A7404u, r_u32(0x800A7404u) + 1u);
+    read_game_file(path, bank, bytes);
 
     SOUND_CLIP clips[SOUND_COUNT];
     uint32 cursor = 0;
     for (uint32 i = 0; i < SOUND_COUNT; ++i)
     {
-        uint32 words, length;
+        uint32 words, len;
         if (bytes - cursor < 52)
             abort();
         memcpy(&words, bank + cursor, sizeof(words));
-        memcpy(&length, bank + cursor + 16, sizeof(length));
+        memcpy(&len, bank + cursor + 16, sizeof(len));
         // seagul and subrumlp extend one block into the following header
-        if (words < 13 || words > (bytes - cursor) / 4 || length > bytes - cursor - 52)
+        if (words < 13 || words > (bytes - cursor) / 4 || len > bytes - cursor - 52)
             abort();
         clips[i].samples = bank + cursor + 52;
-        clips[i].length = length;
+        clips[i].len = len;
         cursor += words * 4;
     }
     sound_init(clips);
     free(bank);
+}
+
+void sound_set_cd_reverb(int enabled)
+{
+    SpuCommonAttr attr = {0};
+    attr.mask = 0x100;
+    attr.cd.reverb = enabled;
+    SpuSetCommonAttr(&attr);
+}
+
+static void configure_reverb(int enabled)
+{
+    for (uint32 i = 0; i < 24; ++i)
+    {
+        sound_reverb_set(i, (uint8)enabled);
+        SpuSetReverbVoice(enabled, 1u << i);
+    }
+    sint16 depth = enabled ? (sint16)sound_mix.reverb_depth : 0;
+    SpuReverbAttr attr = {
+        31, enabled ? 4 : 0, {depth, depth},
+              40, 100
+    };
+    SpuSetReverbModeParam(&attr);
+    SpuSetReverbDepth(&attr);
+    SpuSetReverb(enabled);
+    sound_set_cd_reverb(enabled && sound_mix.music_active);
+}
+
+void sound_enable_reverb(void)
+{
+    FUNCTION_MARKER(0x80035FD8, "1.EXE");
+    SpuReverbControl state;
+    spu_reverb_export(&state);
+    if (!(state.control & 0x80))
+        configure_reverb(1);
+}
+
+void sound_disable_reverb(void)
+{
+    FUNCTION_MARKER(0x800360BC, "1.EXE");
+    SpuReverbControl state;
+    spu_reverb_export(&state);
+    if (state.control & 0x80)
+        configure_reverb(0);
+}
+
+void sound_reset_reverb(void)
+{
+    FUNCTION_MARKER(0x8005B668, "1.EXE");
+    sound_mix.prev_reverb = sound_mix.requested_reverb = 0;
+    sound_disable_reverb();
+}
+
+void sound_request_reverb(uint32 enabled)
+{
+    FUNCTION_MARKER(0x8005B694, "1.EXE");
+    sound_mix.prev_reverb = sound_mix.requested_reverb;
+    sound_mix.requested_reverb = enabled != 0;
+}
+
+uint32 sound_update_reverb(void)
+{
+    FUNCTION_MARKER(0x8005B6B4, "1.EXE");
+    if (sound_mix.prev_reverb != sound_mix.requested_reverb)
+    {
+        if (sound_mix.requested_reverb)
+            sound_enable_reverb();
+        else
+            sound_disable_reverb();
+        sound_mix.prev_reverb = sound_mix.requested_reverb;
+    }
+    return sound_mix.prev_reverb;
+}
+
+void sound_stop_scene(void)
+{
+    FUNCTION_MARKER(0x8003CA20, "1.EXE");
+    sound_clear_loops();
+    sound_stop_all();
+    sound_disable_reverb();
 }

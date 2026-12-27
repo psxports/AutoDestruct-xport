@@ -1,9 +1,13 @@
+#include <stddef.h>
+#include <stdlib.h>
+
+#include "time_trial.h"
 #include "scene_actors.h"
 #include "ambient_spawn.h"
+#include "road_network.h"
 #include "map_window.h"
 #include "scene_models.h"
 #include "psx.h"
-#include <stdlib.h>
 
 SCENE_ACTORS scene_actors;
 
@@ -57,8 +61,9 @@ void clear_actor_references(void)
 void release_scene_actors(void)
 {
     clear_actor_references();
+    release_traffic_links();
     free(scene_actors.models.items);
-    free(scene_actors.sprites.items);
+    free(scene_actors.sprs.items);
     free(scene_actors.targets[0].items);
     free(scene_actors.targets[1].items);
     scene_actors = (SCENE_ACTORS){0};
@@ -66,8 +71,9 @@ void release_scene_actors(void)
 
 void reset_actor_list(void)
 {
-    FUNCTION_MARKER(0x800228DCu, "1.EXE");
-    scene_actors.first = scene_actors.last = NULL;
+    FUNCTION_MARKER(0x800228DC, "1.EXE");
+    clear_lane_references();
+    scene_actors.head = scene_actors.tail = NULL;
     scene_actors.writing = 0;
     clear_actor_queue(&scene_actors.targets[0]);
     clear_actor_queue(&scene_actors.targets[1]);
@@ -75,9 +81,9 @@ void reset_actor_list(void)
 
 void clear_actor_draws(void)
 {
-    FUNCTION_MARKER(0x8001F850u, "1.EXE");
+    FUNCTION_MARKER(0x8001F850, "1.EXE");
     clear_actor_queue(&scene_actors.models);
-    clear_actor_queue(&scene_actors.sprites);
+    clear_actor_queue(&scene_actors.sprs);
 }
 
 static ACTOR *append_actor(uint32 size, ACTOR *owner, uint8 flags)
@@ -92,29 +98,29 @@ static ACTOR *append_actor(uint32 size, ACTOR *owner, uint8 flags)
         ++owner->links;
         actor->links = 128;
     }
-    if (scene_actors.last)
-        scene_actors.last->next = actor;
+    if (scene_actors.tail)
+        scene_actors.tail->next = actor;
     else
-        scene_actors.first = actor;
-    scene_actors.last = actor;
+        scene_actors.head = actor;
+    scene_actors.tail = actor;
     return actor;
 }
 
 const ACTOR_QUEUE *visible_targets(void)
 {
-    return &scene_actors.targets[1u - scene_actors.writing];
+    return &scene_actors.targets[1 - scene_actors.writing];
 }
 
 void clear_visible_targets(void)
 {
-    clear_actor_queue(&scene_actors.targets[1u - scene_actors.writing]);
+    clear_actor_queue(&scene_actors.targets[1 - scene_actors.writing]);
 }
 
 static void queue_actor_entry(ACTOR_QUEUE *queue, ACTOR *actor, ACTOR_DRAW *draw)
 {
     if (queue->count == queue->capacity)
     {
-        if (queue->capacity >= 0x8000000u)
+        if (queue->capacity >= 0x8000000)
             abort();
         uint32 capacity = queue->capacity ? 2 * queue->capacity : 128;
         ACTOR_ENTRY *items = realloc(queue->items, capacity * sizeof(*items));
@@ -130,10 +136,10 @@ static void queue_actor_entry(ACTOR_QUEUE *queue, ACTOR *actor, ACTOR_DRAW *draw
 
 static void collect_actor_draws(ACTOR *actor)
 {
-    queue_actor_entry(actor->flags & 4u ? &scene_actors.sprites : &scene_actors.models, actor, &actor->draw);
-    if (actor->flags & 8u)
+    queue_actor_entry(actor->flags & 4u ? &scene_actors.sprs : &scene_actors.models, actor, &actor->draw);
+    if (actor->flags & 8)
         queue_actor_entry(&scene_actors.targets[scene_actors.writing], actor, &actor->draw);
-    if (actor->flags & 128u)
+    if (actor->flags & 128)
     {
         if (actor->model_count > 10)
             abort();
@@ -141,43 +147,42 @@ static void collect_actor_draws(ACTOR *actor)
         {
             queue_actor_entry(&scene_actors.models, actor, &actor->parts[i]);
         }
-        for (uint32 i = 0; i < actor->sprite_count; ++i)
+        for (uint32 i = 0; i < actor->spr_count; ++i)
         {
-            queue_actor_entry(&scene_actors.sprites, actor, &actor->sprites[i]);
+            queue_actor_entry(&scene_actors.sprs, actor, &actor->sprs[i]);
         }
     }
 }
 
 static uint8 object_visibility(const ACTOR *object)
 {
-    uint32 x = (uint32)((sint32)object->draw.position[0] >> 12) - map_window.x;
-    uint32 z = (uint32)((sint32)object->draw.position[2] >> 12) - map_window.z;
-    return x >= 14u || z >= 14u ? 0u : (uint8)(cell_visibility[z * 14u + x] + 1u);
+    uint32 x = (object->draw.pos.x >> 12) - map_window.x;
+    uint32 z = (object->draw.pos.z >> 12) - map_window.z;
+    return x >= 14 || z >= 14 ? 0 : (uint8)(cell_visibility[z * 14 + x] + 1);
 }
 
 void update_scene_actors(uint32 mode)
 {
-    FUNCTION_MARKER(0x80022A68u, "1.EXE");
-    ACTOR *previous = NULL;
+    FUNCTION_MARKER(0x80022A68, "1.EXE");
+    ACTOR *prev = NULL;
     clear_actor_queue(&scene_actors.targets[scene_actors.writing]);
-    if (r_u32(0x800A9760u) == 0u && (mode & 3u) == 0u)
+    if (time_trial.active == 0 && (mode & 3) == 0)
         update_traffic_spawns();
-    ACTOR *object = scene_actors.first;
+    ACTOR *object = scene_actors.head;
     while (object)
     {
-        if (object->flags & 1u)
+        if (object->flags & 1)
         {
             object->visibility = object_visibility(object);
-            if (object->visibility >= ((object->flags & 0x70u) >> 4) &&
-                (!(object->links & 128u) || (object->owner->flags & 1u)))
+            if (object->visibility >= (object->flags & 0x70u) >> 4 && (!(object->links & 128) || object->owner->flags & 1))
             {
-                if (mode & 3u)
-                    object->visibility = mode & 1u ? object_visibility(object) : 5u;
-                if (!(mode & 1u))
+                if (mode & 3)
+                    object->visibility = mode & 1 ? object_visibility(object) : 5;
+                if (!(mode & 1))
                     object->update(object);
-                if ((object->flags & 2u) && object->visibility >= 4u)
+                if (object->flags & 2 && object->visibility >= 4)
                     collect_actor_draws(object);
-                if (object->flags & 1u)
+                if (object->flags & 1)
                     goto retain_object;
             }
             else
@@ -186,135 +191,129 @@ void update_scene_actors(uint32 mode)
                 object->update(object);
             }
         }
-        if (!(object->links & 127u))
+        if (!(object->links & 127))
         {
             ACTOR *next = object->next;
-            if (previous)
-                previous->next = next;
+            if (prev)
+                prev->next = next;
             else
-                scene_actors.first = next;
-            if (scene_actors.last == object)
-                scene_actors.last = previous;
+                scene_actors.head = next;
+            if (scene_actors.tail == object)
+                scene_actors.tail = prev;
+            if (object->traffic.spawned)
+                forget_traffic_vehicle(object);
             defer_object_free(&object->block);
             object = next;
             continue;
         }
     retain_object:
-        previous = object;
+        prev = object;
         object = object->next;
     }
-    scene_actors.writing = 1u - scene_actors.writing;
+    scene_actors.writing = 1 - scene_actors.writing;
 }
 
 ACTOR *create_model_actor(uint32 size)
 {
-    FUNCTION_MARKER(0x800226E4u, "1.EXE");
+    FUNCTION_MARKER(0x800226E4, "1.EXE");
     return append_actor(size, NULL, 1);
 }
 
 ACTOR *create_child_model(uint32 size, ACTOR *owner)
 {
-    FUNCTION_MARKER(0x80022744u, "1.EXE");
+    FUNCTION_MARKER(0x80022744, "1.EXE");
     XASSERT(owner);
     return append_actor(size, owner, 1);
 }
 
-ACTOR *create_sprite_actor(uint32 size)
+ACTOR *create_spr_actor(uint32 size)
 {
-    FUNCTION_MARKER(0x800227C4u, "1.EXE");
+    FUNCTION_MARKER(0x800227C4, "1.EXE");
     return append_actor(size, NULL, 5);
 }
 
-ACTOR *create_child_sprite(uint32 size, ACTOR *owner)
+ACTOR *create_child_spr(uint32 size, ACTOR *owner)
 {
-    FUNCTION_MARKER(0x80022820u, "1.EXE");
+    FUNCTION_MARKER(0x80022820, "1.EXE");
     XASSERT(owner);
     return append_actor(size, owner, 5);
 }
 
 uint32 deactivate_actor(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x8002289Cu, "1.EXE");
-    if (actor->links & 128u)
+    FUNCTION_MARKER(0x8002289C, "1.EXE");
+    if (actor->links & 128)
     {
-        actor->links &= 127u;
+        actor->links &= 127;
         --actor->owner->links;
     }
-    actor->flags &= 0xFCu;
+    actor->flags &= 0xFC;
     return actor->flags;
 }
 
 void attach_actor_models(ACTOR *actor, uint32 count)
 {
-    FUNCTION_MARKER(0x80022908u, "1.EXE");
+    FUNCTION_MARKER(0x80022908, "1.EXE");
     if (count > 10)
         abort();
     actor->model_count = (uint8)count;
-    actor->sprite_count = 0;
-    actor->flags |= 128u;
+    actor->spr_count = 0;
+    actor->flags |= 128;
     for (uint32 i = 0; i < count; ++i)
     {
         actor->parts[i].camera_aligned = 0;
     }
 }
 
-void attach_actor_sprites(ACTOR *actor, ACTOR_DRAW *sprites, uint32 count)
+static void attach_actor_sprs(ACTOR *actor, ACTOR_DRAW *sprs, uint32 count)
 {
-    FUNCTION_MARKER(0x8002298Cu, "1.EXE");
-    actor->sprites = sprites;
-    actor->sprite_count = count & 15u;
+    FUNCTION_MARKER(0x8002298C, "1.EXE");
+    actor->sprs = sprs;
+    actor->spr_count = count & 15;
     actor->model_count = 0;
-    actor->flags |= 128u;
+    actor->flags |= 128;
 }
 
-void attach_actor_draws(ACTOR *actor, uint32 models, ACTOR_DRAW *sprites, uint32 count)
+static void attach_actor_draws(ACTOR *actor, uint32 models, ACTOR_DRAW *sprs, uint32 count)
 {
-    FUNCTION_MARKER(0x800229D4u, "1.EXE");
+    FUNCTION_MARKER(0x800229D4, "1.EXE");
     attach_actor_models(actor, models);
-    actor->sprites = sprites;
-    actor->sprite_count = count & 15u;
+    actor->sprs = sprs;
+    actor->spr_count = count & 15;
 }
 
 static void update_target_marker(ACTOR *marker)
 {
-    FUNCTION_MARKER(0x8006E3A4u, "1.EXE");
+    FUNCTION_MARKER(0x8006E3A4, "1.EXE");
     ACTOR *owner = marker->owner;
-    for (uint32 i = 0; i < 3; ++i)
-    {
-        marker->draw.position[i] = owner->draw.position[i];
-    }
-    uint32 kind = owner->kind & 127u;
-    uint32 active = kind == 11u || kind == 12u || kind == 14u;
-    if (kind == 0u || kind == 8u)
+    marker->draw.pos = owner->draw.pos;
+    uint32 kind = owner->kind & 127;
+    uint32 active = kind == 11 || kind == 12 || kind == 14;
+    if (kind == 0 || kind == 8)
         active = owner->health != 0;
-    if (!active || (owner->flags & 10u) != 10u)
+    if (!active || (owner->flags & 10u) != 10)
         deactivate_actor(marker);
     if (!(owner->flags & marker->flags & 1u))
-        owner->kind &= 127u;
+        owner->kind &= 127;
 }
 
 void attach_target_marker(ACTOR *owner)
 {
-    FUNCTION_MARKER(0x8006E2B8u, "1.EXE");
-    ACTOR *marker = create_child_model(56u, owner);
-    for (uint32 i = 0; i < 3; ++i)
-    {
-        marker->draw.position[i] = owner->draw.position[i];
-    }
-    uint32 kind = owner->kind & 127u;
-    uint32 index = kind == 11u || kind == 12u || kind == 14u ? 213u : 176u;
-    marker->draw.model = scene_model_id(index);
-    owner->kind |= 128u;
-    set_identity_rotation(&marker->draw.rotation);
+    FUNCTION_MARKER(0x8006E2B8, "1.EXE");
+    ACTOR *marker = create_child_model(56, owner);
+    marker->draw.pos = owner->draw.pos;
+    uint32 kind = owner->kind & 127;
+    marker->draw.model = scene_model_id((kind == 11 || kind == 12 || kind == 14 ? 213 : 176));
+    owner->kind |= 128;
+    set_identity_rot(&marker->draw.rot);
     marker->draw.camera_aligned = 1;
     marker->update = update_target_marker;
-    marker->flags |= 0x42u;
+    marker->flags |= 0x42;
 }
 
 uint32 actor_stationary(ACTOR *actor)
 {
-    FUNCTION_MARKER(0x80029968u, "1.EXE");
-    (void)actor;
+    FUNCTION_MARKER(0x80029968, "1.EXE");
     return 0;
 }
 
@@ -322,3 +321,5 @@ void idle_actor(ACTOR *actor)
 {
     actor_stationary(actor);
 }
+
+_Static_assert(offsetof(ACTOR, block) == 0, "actor allocation header");

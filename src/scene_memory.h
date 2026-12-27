@@ -1,5 +1,5 @@
-#ifndef AD_SCENE_MEMORY_H
-#define AD_SCENE_MEMORY_H
+#ifndef SCENE_MEMORY_H
+#define SCENE_MEMORY_H
 
 #include "xport.h"
 
@@ -12,8 +12,8 @@ typedef struct
 extern SCENE_MEMORY scene_memory;
 
 uint32 reserve_scene_space(uint32 bytes);
-uint32 clear_scene_workspace(uint32 bytes);
-void save_scene_checkpoint(uint32 index);
-void restore_scene_checkpoint(uint32 index);
+uint32 scene_pos(uint32 bytes);
+void save_scene_checkpoint(uint32 idx);
+void restore_scene_checkpoint(uint32 idx);
 
 #endif
