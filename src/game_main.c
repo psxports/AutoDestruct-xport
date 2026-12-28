@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "front_end.h"
+#include "hd.h"
 #include "level_load.h"
 #include "drive_loop.h"
 #include "menu.h"
@@ -109,7 +110,7 @@ static void show_ending(void)
     SetDispMask(1);
     DrawSync(0);
     VSync(0);
-    StopCallback();
+    // native credits share the campaign vblank callbacks
     boot_flags |= 2;
     ResetGraph(3);
     SetGraphDebug(0);
@@ -878,6 +879,7 @@ void xport_main(void)
 {
     pad_init();
     debug_memory_init();
+    hd_install();
     if (!data_cd_install())
     {
         xport_message_error("Auto Destruct", "Cannot initialize extracted XA files");

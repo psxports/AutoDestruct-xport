@@ -41,8 +41,9 @@ uint32 rec_centiseconds(uint32 hours, uint32 minutes, uint32 seconds, uint32 cen
 
 void start_game_timing(void);
 void close_frame_events(void);
-uint32 begin_vblank_wait(uint32 nonblocking);
-uint32 poll_vblank(void);
+void reset_frame_clock(void);
+float frame_phase(void);
+uint32 frame_should_present(void);
 void prime_frame_counter(void);
 uint32 update_frame_ticks(void);
 

@@ -743,6 +743,11 @@ static void narrow_track(ACTOR *actor)
     actor->effect.track_scale = (sint16)(scale - 100 * frame_ticks);
 }
 
+uint32 is_wheel_track(const ACTOR *actor)
+{
+    return actor->update == narrow_track || actor->update == expire_track;
+}
+
 static ACTOR *create_track_seg(sint16 lifetime, uint16 model, uint8 tag)
 {
     FUNCTION_MARKER(0x80061CE4, "1.EXE");

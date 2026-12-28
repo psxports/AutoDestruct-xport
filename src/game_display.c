@@ -16,6 +16,8 @@
 #include "game_time.h"
 #include "psx.h"
 #include "psx_gpu.h"
+#include "hd.h"
+#include "drive_loop.h"
 
 SCREEN_FADE scr_fade;
 
@@ -149,16 +151,6 @@ static void flip_video_page(void)
     game_disp.active = 1 - game_disp.active;
     PutDrawEnv(&game_disp.pages[game_disp.active].draw);
     PutDispEnv(&game_disp.pages[game_disp.active].disp);
-}
-
-void present_pending_game_page(void)
-{
-    if (game_disp.pending == 1)
-    {
-        DrawSync(0);
-        flip_video_page();
-        game_disp.pending = 0;
-    }
 }
 
 void check_packet_space(const uint8 *cursor, uint32 size)
@@ -308,7 +300,7 @@ uint32 queue_background(uint32 depth, uint32 color)
     return *slot;
 }
 
-static uint32 submit_prev_page(void)
+static uint32 submit_prev_page(uint32 clear)
 {
     uint32 active = game_disp.active;
     VIDEO_PAGE *page = &game_disp.pages[active];
@@ -318,87 +310,64 @@ static uint32 submit_prev_page(void)
     uint32 *ordering = page->ordering;
     ClearOTagR(ordering, 2048);
     ordering[0] = OT_TERMINATOR_LINK;
+    if (hd_frame_active())
+        hd_ui_begin(active, clear);
     DrawOTag(prev + 2047);
+    DrawSync(0);
+    if (!hd_frame_active())
+        PutDispEnv(&game_disp.pages[1 - active].disp);
+    gpu_frame_end();
+    hd_present();
     return 0;
 }
 
-static uint32 idle_until_ready(void)
+static void service_frame_tasks(void)
 {
-    FUNCTION_MARKER(0x800650C4, "1.EXE");
-    return 0;
-}
-
-typedef uint32 (*WAIT_TASK)(void);
-
-static const WAIT_TASK wait_tasks[] = {process_deferred_free, process_col_pair, scan_traffic_nodes, process_placement_hit, idle_until_ready};
-
-static void wait_for_drawing(void)
-{
-    FUNCTION_MARKER(0x800650CC, "1.EXE");
-    const WAIT_TASK *task = wait_tasks;
-    while (DrawSync(1))
+    // these queues used to run while waiting for the next field
+    while (!process_deferred_free())
     {
-        if ((*task)())
-            ++task;
     }
-}
-
-static void wait_for_vblank(void)
-{
-    FUNCTION_MARKER(0x80065124, "1.EXE");
-    const WAIT_TASK *task = wait_tasks;
-    begin_vblank_wait(1);
-    while (!poll_vblank())
+    while (!process_col_pair())
     {
-        if ((*task)())
-            ++task;
+    }
+    while (!scan_traffic_nodes())
+    {
+    }
+    while (!process_placement_hit())
+    {
     }
 }
 
 uint32 present_frame(uint32 mode)
 {
     FUNCTION_MARKER(0x8001FF7C, "1.EXE");
-    game_disp.pending = 0;
+    gpu_frame_begin();
+    sint32 enhanced = hd_frame_active();
     pad_update();
-    switch ((sint16)mode)
+    uint32 clear = mode == 1 ? scene_clear_color() : 0;
+    game_disp.submitted = game_disp.active;
+    if (!enhanced)
+        queue_background(1998, clear & 0xFFFFFF);
+    measure_prim_usage();
+    DrawSync(0);
+    if (mode)
+        queue_viewport();
+    if (mode == 1 && !drive_loop.frozen)
     {
-        case 2:
-            game_disp.submitted = game_disp.active;
-            queue_background(1998, 0);
-            measure_prim_usage();
-            DrawSync(0);
-            queue_viewport();
-            game_disp.pending = 1;
-            VSync(0);
-            submit_prev_page();
-            break;
-        case 1:
-        {
-            uint32 color = scene_clear_color();
-            game_disp.submitted = game_disp.active;
-            queue_background(1998, color & 0xFFFFFF);
-            measure_prim_usage();
-            wait_for_drawing();
-            queue_viewport();
-            update_gauges();
+        update_gauges();
+        if (!enhanced)
             sample_sun();
-            game_disp.pending = 1;
-            wait_for_vblank();
-            submit_prev_page();
-            if (sound_mix.music_active)
-                xa_update_music();
-            else
-                xa_update_speech();
-            break;
-        }
-        case 0:
-            game_disp.submitted = game_disp.active;
-            queue_background(1998, 0);
-            DrawSync(0);
-            measure_prim_usage();
-            VSync(0);
-            flip_video_page();
-            return submit_prev_page();
+        service_frame_tasks();
+    }
+    psx_native_poll_events();
+    flip_video_page();
+    submit_prev_page(clear);
+    if (mode == 1)
+    {
+        if (sound_mix.music_active)
+            xa_update_music();
+        else
+            xa_update_speech();
     }
     return mode << 16;
 }

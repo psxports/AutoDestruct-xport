@@ -27,7 +27,6 @@ typedef struct
     GAME_VIEWPORT viewport;
     uint32 active;
     uint32 submitted;
-    uint32 pending;
     uint32 *ordering;
     uint8 *cursor;
     uint32 used_bytes;
@@ -59,7 +58,6 @@ void reset_viewport(void);
 void select_inset_viewport(void);
 void allocate_prim_buffers(uint32 selection);
 void configure_video_pages(void);
-void present_pending_game_page(void);
 void check_packet_space(const uint8 *cursor, uint32 size);
 sint32 configure_viewport(sint32 center_x, sint32 center_y, sint32 proj);
 PSX_RECT cur_draw_clip(void);

@@ -8,6 +8,7 @@
 #include "weapons.h"
 #include "scene_memory.h"
 #include "scene_models.h"
+#include "hd.h"
 #include "scene_lighting.h"
 #include "scene_actors.h"
 #include "map_objects.h"
@@ -145,6 +146,7 @@ static uint8 *map_file;
 void release_game_files(void)
 {
     release_text_layout();
+    hd_release_scene();
     free(map_file);
     map_file = NULL;
     radio.text = NULL;
@@ -186,6 +188,7 @@ void load_map_files(uint32 map)
     {
         abort();
     }
+    hd_release_scene();
     free(map_file);
     map_file = malloc(bytes);
     read_game_file(path, map_file, bytes);

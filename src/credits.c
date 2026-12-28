@@ -1,3 +1,5 @@
+#include "game_time.h"
+#include "hd.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -471,49 +473,30 @@ static void initialize_credits(void)
     initialize_stars();
 }
 
-static uint32 active_page, pending_page, elapsed;
-
-static sint32 credit_vblank(void)
-{
-    FUNCTION_MARKER(0x801B5960, "00.EXE");
-    if (pending_page)
-    {
-        PutDispEnv(&pages[active_page].disp);
-        PutDrawEnv(&pages[active_page].draw);
-        pending_page = 0;
-    }
-    ++elapsed;
-    credit_audio_tick();
-    return 0;
-}
-
-static sint32 open_credit_event(void)
-{
-    FUNCTION_MARKER(0x801B599C, "00.EXE");
-    xport_bios_enter_critical();
-    sint32 event = OpenEvent(0xF2000003, 2, 0x1000, credit_vblank);
-    EnableEvent(event);
-    SetRCnt(0xF2000003, 1, 0x1000);
-    StartRCnt(0xF2000003);
-    xport_bios_exit_critical();
-    return event;
-}
+static uint32 active_page;
 
 static void play_credits(void)
 {
     FUNCTION_MARKER(0x801B744C, "00.EXE");
     SetDispMask(1);
+    reset_frame_clock();
     for (;;)
     {
+        update_frame_ticks();
+        gpu_frame_begin();
         DrawSync(0);
         CREDIT_PAGE *page = &pages[1 - active_page];
         ClearOTagR(page->ordering, 4096);
-        pending_page = 1;
-        VSync(0);
-        uint32 ticks = elapsed;
-        elapsed = 0;
-        pending_page = 0;
+        hd_credit_begin(active_page, 512);
+        PutDispEnv(&pages[active_page].disp);
+        PutDrawEnv(&pages[active_page].draw);
+        credit_audio_tick();
         DrawOTag(pages[active_page].ordering + 4095);
+        DrawSync(0);
+        if (!hd_frame_active())
+            PutDispEnv(&page->disp);
+        gpu_frame_end();
+        hd_present();
         active_page = 1 - active_page;
         if (!credits.stage)
             credit_portraits(page);
@@ -527,7 +510,7 @@ static void play_credits(void)
             if (!done)
                 credits.fade += 8;
         }
-        draw_stars(page, ticks);
+        draw_stars(page, frame_ticks);
         credit_audio_volume((sint16)(0x3000 - 48 * credits.fade));
         if (done)
             break;
@@ -558,7 +541,10 @@ static void show_return_banner(void)
         VSync(0);
         PutDispEnv(&page->disp);
         PutDrawEnv(&page->draw);
+        hd_credit_begin(i, 320);
         DrawPrim(poly);
+        DrawSync(0);
+        hd_present();
     }
     DrawSync(0);
     SetDispMask(1);
@@ -567,14 +553,9 @@ static void show_return_banner(void)
 void run_credits(void)
 {
     FUNCTION_MARKER(0x801B5D7C, "00.EXE");
-    active_page = pending_page = elapsed = 0;
+    active_page = 0;
     initialize_credits();
-    sint32 event = open_credit_event();
     play_credits();
-    xport_bios_enter_critical();
-    DisableEvent(event);
-    CloseEvent(event);
-    xport_bios_exit_critical();
     show_return_banner();
     ResetCallback();
     SpuInit();

@@ -25,6 +25,7 @@ APP_SOURCES := \
 	../../../src/front_end.c \
 	../../../src/game_data.c \
 	../../../src/game_display.c \
+	../../../src/hd.c \
 	../../../src/game_main.c \
 	../../../src/game_random.c \
 	../../../src/game_save.c \
@@ -109,7 +110,7 @@ APP_SOURCES := \
 	../../../src/wreck_motion.c \
 	../../../src/wreck_update.c \
 	../../../src/xa_playback.c
-APP_DEFINES := -DFIELD_RATE=50 -DXPORT_NATIVE_GPU_CD -DWND_TITLE=\"AD\" -DWND_WIDTH=960 -DWND_HEIGHT=720
+APP_DEFINES := -DFIELD_RATE=60 -DXPORT_NATIVE_GPU_CD -DWND_TITLE=\"AD\" -DWND_WIDTH=960 -DWND_HEIGHT=720
 ifneq ($(CONFIG),Debug)
 # omit diagnostic call markers and compiler debug information from release
 APP_DEFINES += -DXPORT_DISABLE_FUNCTION_MARKERS

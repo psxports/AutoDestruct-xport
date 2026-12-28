@@ -1,6 +1,7 @@
 #include "menu.h"
 #include "drive_scene.h"
 #include "hud.h"
+#include "hd.h"
 #include "message_view.h"
 #include "xa_playback.h"
 #include "radio.h"
@@ -174,10 +175,13 @@ static void begin_drive(uint32 resume)
     menu_result.finish = 0;
 }
 
+static PLACEMENT_FRAME paused_placements;
+
 static void run_pause_menu(void)
 {
     FUNCTION_MARKER(0x80042598, "1.EXE");
-    uint32 result = 0, paused;
+    uint32 paused;
+    drive_loop.frozen = 1;
     sound_clear_loops();
     xa_pause();
     sound_set_cd_volume(0);
@@ -191,6 +195,7 @@ static void run_pause_menu(void)
     }
     else
         open_pause_menu();
+    reset_frame_clock();
     do
     {
         update_frame_ticks();
@@ -202,33 +207,19 @@ static void run_pause_menu(void)
         menu_buttons = pressed;
         if (pressed & 2048)
             game_paused = 0;
-        resolve_actor_contacts();
-        result = overlay_actor_mode;
-        if (!result)
-        {
-            update_scene_actors(3);
-            result = overlay_actor_mode;
-        }
-        if (result == 1)
-            update_scene_actors(3);
-        update_map_window(&camera_view.pos, 0);
-        camera_view.override_yaw = 1;
-        update_camera_view();
-        pos_background_model();
-        prepare_scene_view();
+        placement_frame = paused_placements;
         draw_scene();
         draw_scene_sprs();
-        sound_update_loops();
         update_menu();
 
         present_frame(1);
-        advance_model_anim();
-        clear_actor_draws();
         paused = game_paused;
         overlay_actor_mode = 0;
     } while (paused);
+    drive_loop.frozen = 0;
     sound_start_vehicle();
     xa_unpause();
+    reset_frame_clock();
 }
 
 static uint32 drive_transition(void)
@@ -319,10 +310,11 @@ void run_drive(void)
     FUNCTION_MARKER(0x8003B1EC, "1.EXE");
     uint32 exit_code;
     begin_drive(drive_loop.resume);
+    reset_frame_clock();
     do
     {
-        draw_timers();
         update_frame_ticks();
+        draw_timers();
         if (drive_loop.resume == 5)
             update_map_window(&camera_view.pos, 0);
         if (read_drive_buttons() != -1)
@@ -343,17 +335,32 @@ void run_drive(void)
         check_ammo();
         update_weapon_delay();
         prepare_scene_view();
+        if (game_paused == 1 && !drive_loop.stopped)
+            paused_placements = placement_frame;
         draw_scene();
         draw_scene_sprs();
         sound_update_loops();
         if (drive_loop.stopped != 1)
+        {
+            const uint8 *start = game_disp.cursor;
             draw_hud();
+            hd_hud_range(start, game_disp.cursor);
+        }
         present_frame(1);
-        clear_actor_draws();
-        advance_model_anim();
+        uint32 retain = game_paused == 1 && !drive_loop.stopped;
+        if (!retain)
+        {
+            clear_actor_draws();
+            advance_model_anim();
+        }
         if (menu_result.finish == 1)
             mission_result = 1;
         exit_code = drive_transition();
+        if (retain)
+        {
+            clear_actor_draws();
+            advance_model_anim();
+        }
         drive_loop.exit_code = exit_code;
     } while (!exit_code);
     if ((sint16)history_requested == 1)
@@ -371,7 +378,7 @@ void settle_scene(uint32 count)
     FUNCTION_MARKER(0x80035664, "1.EXE");
     for (sint32 i = 0; i < (sint32)count; ++i)
     {
-        update_frame_ticks();
+        frame_ticks = 1;
         resolve_actor_contacts();
         update_scene_actors(2);
         clear_actor_draws();

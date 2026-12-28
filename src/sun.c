@@ -23,6 +23,7 @@ typedef struct
 static FLARE flares[7];
 static SCREEN_POSITION sample, proj;
 static int on_scr, visible;
+static const uint8 weights[] = {20, 81, 143, 163, 184, 245};
 
 void initialize_flares(void)
 {
@@ -42,10 +43,30 @@ void initialize_flares(void)
     }
 }
 
+sint32 capture_sun(SUN_VIEW *view)
+{
+    if (map_objects.number != 1 && map_objects.number != 3)
+        return 0;
+    view->direction[0] = map_objects.number == 1 ? 4096.0f : (float)game_sine[1792];
+    view->direction[1] = map_objects.number == 1 ? -1500.0f : -3175.0f;
+    view->direction[2] = map_objects.number == 1 ? 0.0f : (float)game_sine[2816];
+    for (uint32 i = 0; i < 7; ++i)
+    {
+        const MODEL_BILLBOARD *tex = (const MODEL_BILLBOARD *)model_packets(scene_model(flares[i].model));
+        view->radius[i] = flares[i].radius;
+        view->weight[i] = i ? weights[i - 1] : 0;
+        view->color[i] = tex->color;
+        for (uint32 j = 0; j < 4; ++j)
+        {
+            view->uv[i][j] = tex->uv[j];
+        }
+    }
+    return 1;
+}
+
 static void pos_flares(SCREEN_POSITION src, SCREEN_POSITION opposite)
 {
     FUNCTION_MARKER(0x8005E89C, "1.EXE");
-    static const uint8 weights[] = {20, 81, 143, 163, 184, 245};
     sint32 dx = (sint16)(opposite.x - src.x);
     sint32 dy = (sint16)(opposite.y - src.y);
     flares[0].center = src;

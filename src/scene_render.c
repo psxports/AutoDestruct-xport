@@ -1,6 +1,7 @@
 #include <stdlib.h>
 
 #include "game_time.h"
+#include "hd.h"
 #include "scene_lighting.h"
 #include "camera_view.h"
 #include "model_render.h"
@@ -135,8 +136,29 @@ static uint8 *draw_scene_objects(const uint32 *clip_quad, uint8 *cursor)
 void draw_scene(void)
 {
     FUNCTION_MARKER(0x8001F690, "1.EXE");
-    uint8 *cursor = draw_map_placements(camera_view.clip, game_disp.cursor);
-    cursor = draw_scene_objects(camera_view.clip, cursor);
+    uint8 *cursor = game_disp.cursor;
+    if (hd_frame_active())
+    {
+        hd_capture_world();
+        // preserve the final retained actor selected by the original reverse traversal
+        const uint32 *q = camera_view.clip;
+        for (uint32 i = 0; i < scene_actors.models.count; ++i)
+        {
+            ACTOR_ENTRY entry = scene_actors.models.items[i];
+            uint32 x = entry.draw->pos.ux - camera_view.pos.ux;
+            uint32 z = entry.draw->pos.uz - camera_view.pos.uz;
+            if (!entry.draw->camera_aligned && render_edge(q[7] - q[1], x - q[0], q[0] - q[6], z - q[1]) >= 0 && render_edge(q[3] - q[5], x - q[4], q[4] - q[2], z - q[5]) >= 0)
+            {
+                select_lit_actor(entry);
+                break;
+            }
+        }
+    }
+    else
+    {
+        cursor = draw_map_placements(camera_view.clip, cursor);
+        cursor = draw_scene_objects(camera_view.clip, cursor);
+    }
     if (scr_fade.blend)
     {
         cursor = queue_fade_tile(cursor);
@@ -246,7 +268,10 @@ uint32 draw_model_preview(const MODEL_PREVIEW *preview, uint16 id, uint32 *order
     MODEL_RENDER render = {scene_models.vertices, ordering, (uint32)(sint16)detail, {0}};
     render.model_view.transform.rot = rot;
     render.model_view.transform.translation = preview->pos;
-    game_disp.cursor = draw_model_grps(game_disp.cursor, &render, model, 0);
+    if (hd_frame_active())
+        hd_capture_preview(id, &render.model_view, (sint32)scr_x + ((sint32)ox >> 16), (sint32)scr_y + ((sint32)oy >> 16), xport_gte_read_control(26) & 65535);
+    else
+        game_disp.cursor = draw_model_grps(game_disp.cursor, &render, model, 0);
     xport_gte_write_control(24, ox & 0xFFFF0000);
     xport_gte_write_control(25, oy & 0xFFFF0000);
     return 0;

@@ -31,6 +31,26 @@ typedef struct
 static SCENE_LIGHTING baseline, lighting;
 GAME_ROTATION light_dirs;
 
+void capture_scene_flash(float *flash)
+{
+    flash[0] = (float)lighting.pos.x;
+    flash[1] = (float)lighting.pos.y;
+    flash[2] = (float)lighting.pos.z;
+    flash[3] = lighting.remaining * 0.05f;
+}
+
+void capture_scene_light(GAME_ROTATION *colors, float *ambient, float *fog)
+{
+    *colors = lighting.colors;
+    ambient[0] = lighting.ambient.r / 256.0f;
+    ambient[1] = lighting.ambient.g / 256.0f;
+    ambient[2] = lighting.ambient.b / 256.0f;
+    fog[0] = lighting.fog.r / 255.0f;
+    fog[1] = lighting.fog.g / 255.0f;
+    fog[2] = lighting.fog.b / 255.0f;
+    fog[3] = (float)lighting.far_distance;
+}
+
 static void set_light(uint32 idx, LIGHT_RGB color, uint16 intensity, LIGHT_ANGLES angles)
 {
     baseline.colors.coefficient[idx] = (sint16)(color.r << 7);

@@ -114,6 +114,7 @@ typedef struct
 struct ACTOR
 {
     OBJECT_BLOCK block;
+    uint32 render_id;
     VEHICLE_MOTION *motion;
     TRAFFIC_VEHICLE traffic;
 

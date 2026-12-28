@@ -5,6 +5,7 @@
 #include "game_display.h"
 #include "model_render.h"
 #include "scene_actors.h"
+#include "hd.h"
 #include "scene_lighting.h"
 #include "sun.h"
 #include "camera_view.h"
@@ -84,6 +85,8 @@ void draw_scene_sprs(void)
     GAME_TRANSFORM spr = {0};
     sint32 old_radius = 0;
     SHORT_POINT corners[4] = {0};
+    if (hd_frame_active())
+        return;
     draw_sun();
     cursor = game_disp.cursor;
     if (map_window.layer == 0 && map_objects.number != 4)

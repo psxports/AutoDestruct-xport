@@ -77,6 +77,7 @@ void run_title_scr(void)
     title_scr.state = 1;
     SetDispMask(1);
     title_scr.runs += 1;
+    reset_frame_clock();
     for (;;)
     {
         uint32 state;

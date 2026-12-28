@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "hud.h"
+#include "hd.h"
 #include "message_view.h"
 #include "radio.h"
 #include "xa_playback.h"
@@ -124,6 +125,7 @@ sint32 show_briefing(void)
     pad_set_prev(0xFFFF);
     panel.advance = 0;
     panel.fade = 0;
+    reset_frame_clock();
     for (;;)
     {
         ACTOR *player;
@@ -705,7 +707,11 @@ static uint32 draw_message(MESSAGE_ENTRY *object)
     {
         draw_map_markers();
         draw_message_map(0 - 152u, 0 - 22u);
-        queue_background(2000, 0x202020);
+        // the briefing backdrop precedes the inset world in the ordering table
+        if (hd_frame_active())
+            hd_backdrop(0x202020);
+        else
+            queue_background(2000, 0x202020);
     }
     if (show_diagnostics & 1)
         draw_diagnostics();
@@ -738,6 +744,7 @@ sint32 show_message(MESSAGE_ENTRY *object)
     panel.fade = 0;
     pad_set_prev(0xFFFF);
     caption.limit = 1;
+    reset_frame_clock();
     uint32 disp_delay = 1;
     uint64 elapsed = 0;
     uint64 timeout = game_duration(0, 0, mission_result == 3 ? 3 : 20, 0);

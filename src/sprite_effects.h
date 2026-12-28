@@ -17,6 +17,7 @@ uint32 emit_falling_fragments(const WORLD_VECTOR *pos, uint16 material, uint32 s
 
 uint32 update_projectile_trail(ACTOR *actor, uint16 model, uint32 spacing, sint16 limit, sint16 delay);
 
+uint32 is_wheel_track(const ACTOR *actor);
 void update_wheel_tracks(ACTOR *actor, const uint8 *materials, uint32 force_mask, uint32 excluded_mask, uint32 count);
 
 void emit_shrinking_sparks(const ACTOR *src);

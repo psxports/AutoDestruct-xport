@@ -69,7 +69,7 @@
       <TreatWarningAsError>true</TreatWarningAsError>
       <DisableSpecificWarnings>4100;4244;4554;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>GAPI_OGL;_DEBUG;XPORT_ENABLE_AUDIT;XPORT_MEMORY_DIAGNOSTICS;_CRT_SECURE_NO_WARNINGS;FULL_NAME="Auto Destruct";WND_TITLE="Auto Destruct";WND_WIDTH=960;WND_HEIGHT=720;FIELD_RATE=50;XPORT_NATIVE_GPU_CD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>GAPI_OGL;_DEBUG;XPORT_ENABLE_AUDIT;XPORT_MEMORY_DIAGNOSTICS;_CRT_SECURE_NO_WARNINGS;FULL_NAME="Auto Destruct";WND_TITLE="Auto Destruct";WND_WIDTH=960;WND_HEIGHT=720;FIELD_RATE=60;XPORT_NATIVE_GPU_CD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(ProjectDir)..\..;$(ProjectDir)..\..\..\..\xport\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <CompileAs>CompileAsC</CompileAs>
       <LanguageStandard_C>stdc11</LanguageStandard_C>
@@ -93,7 +93,7 @@
       <TreatWarningAsError>true</TreatWarningAsError>
       <DisableSpecificWarnings>4100;4244;4554;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <SDLCheck>false</SDLCheck>
-      <PreprocessorDefinitions>GAPI_OGL;NDEBUG;_CRT_SECURE_NO_WARNINGS;FULL_NAME="Auto Destruct";WND_TITLE="Auto Destruct";WND_WIDTH=960;WND_HEIGHT=720;FIELD_RATE=50;XPORT_NATIVE_GPU_CD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>GAPI_OGL;NDEBUG;_CRT_SECURE_NO_WARNINGS;FULL_NAME="Auto Destruct";WND_TITLE="Auto Destruct";WND_WIDTH=960;WND_HEIGHT=720;FIELD_RATE=60;XPORT_NATIVE_GPU_CD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(ProjectDir)..\..;$(ProjectDir)..\..\..\..\xport\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <CompileAs>CompileAsC</CompileAs>
       <LanguageStandard_C>stdc11</LanguageStandard_C>
@@ -147,6 +147,7 @@
     <ClCompile Include="..\..\front_end.c" />
     <ClCompile Include="..\..\game_data.c" />
     <ClCompile Include="..\..\game_display.c" />
+    <ClCompile Include="..\..\hd.c" />
     <ClCompile Include="..\..\game_main.c" />
     <ClCompile Include="..\..\game_random.c" />
     <ClCompile Include="..\..\game_save.c" />

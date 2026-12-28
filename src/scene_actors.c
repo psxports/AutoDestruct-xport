@@ -88,9 +88,11 @@ void clear_actor_draws(void)
 
 static ACTOR *append_actor(uint32 size, ACTOR *owner, uint8 flags)
 {
+    static uint32 generation;
     ACTOR *actor = (ACTOR *)allocate_object_block(size, sizeof(ACTOR));
     if (!actor)
         abort();
+    actor->render_id = ++generation;
     actor->flags = flags;
     if (owner)
     {
